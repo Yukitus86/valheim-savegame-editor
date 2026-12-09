@@ -1,0 +1,190 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using VSE.Core;
+
+namespace VSE.UI;
+
+/// <summary>Valheim-specific building blocks shared by several pages.</summary>
+public static class Widgets
+{
+    public static FrameworkElement ItemIcon(GameItem gi, double size, Brush fallbackFg = null)
+    {
+        if (gi == null) return Ui.Icon("@box", size * 0.7, fallbackFg ?? Ui.R("TextMute"));
+        if (GameAssets.IconPath(gi.Icon) != null) return Ui.Icon("$" + gi.Icon, size / 1.3);
+        return Ui.Icon(GameDb.CategoryGlyph(gi.Category), size * 0.55, fallbackFg ?? Ui.R("TextDim"));
+    }
+
+    public static FrameworkElement SpriteIcon(string sprite, double size, string fallback = "@box", Brush fg = null)
+    {
+        if (sprite != null && GameAssets.IconPath(sprite) != null) return Ui.Icon("$" + sprite, size / 1.3);
+        return Ui.Icon(fallback, size * 0.55, fg ?? Ui.R("TextDim"));
+    }
+
+    public static Color QualityColor(int q) => q switch { <= 1 => Ui.Hex("#9AA8BE"), 2 => Ui.LeafC, 3 => Ui.InfoC, 4 => Ui.PurpleC, _ => Ui.GoldC };
+
+    /// <summary>Inventory slot: icon, stack, quality, durability bar, equipped glow.</summary>
+    public static Border Slot(Item it, double size, bool selected, bool hover = false)
+    {
+        var g = new Grid { Width = size, Height = size };
+        if (it != null)
+        {
+            var gi = it.Info;
+            var icon = ItemIcon(gi, size * 0.78);
+            icon.HorizontalAlignment = HorizontalAlignment.Center; icon.VerticalAlignment = VerticalAlignment.Center;
+            g.Children.Add(icon);
+            if (it.Stack > 1 || (gi?.MaxStack ?? 1) > 1)
+            {
+                var t = Ui.Text(Loc.N(it.Stack), 11.5, Brushes.White, FontWeights.Bold);
+                t.HorizontalAlignment = HorizontalAlignment.Right; t.VerticalAlignment = VerticalAlignment.Bottom; t.Margin = new Thickness(0, 0, 5, 3);
+                t.Effect = new DropShadowEffect { BlurRadius = 3, ShadowDepth = 0, Opacity = 1, Color = Colors.Black };
+                g.Children.Add(t);
+            }
+            if ((gi?.MaxQuality ?? 1) > 1 || it.Quality > 1)
+            {
+                var q = Ui.Text("★" + it.Quality, 10.5, Ui.B(QualityColor(it.Quality)), FontWeights.Bold);
+                q.HorizontalAlignment = HorizontalAlignment.Left; q.VerticalAlignment = VerticalAlignment.Top; q.Margin = new Thickness(5, 3, 0, 0);
+                q.Effect = new DropShadowEffect { BlurRadius = 3, ShadowDepth = 0, Opacity = 1, Color = Colors.Black };
+                g.Children.Add(q);
+            }
+            if (gi != null && gi.UseDurability == 1)
+            {
+                double max = Math.Max(1, gi.DurabilityAt(it.Quality));
+                double f = Math.Clamp(it.Durability / max, 0, 1);
+                var col = f > 0.5 ? Ui.LeafC : f > 0.2 ? Ui.GoldC : Ui.DangerC;
+                var track = new Border { Height = 3, Margin = new Thickness(6, 0, 6, 4), VerticalAlignment = VerticalAlignment.Bottom, Background = Ui.B(Ui.Hex("#000000"), 140), CornerRadius = new CornerRadius(2) };
+                var bar = new Border { Height = 3, Margin = new Thickness(6, 0, 6, 4), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Width = Math.Max(1, (size - 12) * f), Background = Ui.B(col), CornerRadius = new CornerRadius(2) };
+                g.Children.Add(track); g.Children.Add(bar);
+            }
+            if (it.Equipped)
+            {
+                var eq = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Ui.B(Ui.NeonC), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 5, 5, 0) };
+                eq.Effect = new DropShadowEffect { BlurRadius = 8, ShadowDepth = 0, Color = Ui.NeonC, Opacity = 1 };
+                g.Children.Add(eq);
+            }
+        }
+        var border = new Border
+        {
+            Width = size, Height = size, CornerRadius = new CornerRadius(6), Child = g, Margin = new Thickness(3),
+            Background = it == null ? Ui.B(Ui.Hex("#0B111A")) : new RadialGradientBrush(Ui.Hex("#1E2A3C"), Ui.Hex("#0D141F")),
+            BorderBrush = selected ? Ui.R("Accent") : it?.Equipped == true ? Ui.B(Ui.NeonC, 150) : Ui.B(Ui.Hex("#22324A")),
+            BorderThickness = new Thickness(selected ? 2 : 1),
+        };
+        if (selected) border.Effect = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 0, Color = Ui.AccentC, Opacity = 0.7 };
+        return border;
+    }
+
+    public static string ItemTooltip(GameItem gi)
+    {
+        if (gi == null) return null;
+        var lines = new List<string> { gi.Name, GameDb.CategoryName(gi.Category) + "  ·  " + gi.Prefab };
+        if (gi.MaxStack > 1) lines.Add(Loc.T("Max. Stapel: ", "Max stack: ") + gi.MaxStack);
+        if (gi.MaxQuality > 1) lines.Add(Loc.T("Max. Qualität: ", "Max quality: ") + gi.MaxQuality);
+        if (gi.IsFood) lines.Add($"❤ {gi.FoodHealth:0}  ⚡ {gi.FoodStamina:0}" + (gi.FoodEitr > 0 ? $"  ✦ {gi.FoodEitr:0}" : "") + $"  ·  {Loc.Duration(gi.FoodBurnTime)}");
+        if (gi.Armor > 0) lines.Add(Loc.T("Rüstung: ", "Armor: ") + gi.Armor);
+        if (gi.Damage != null && gi.Damage.Count > 0) lines.Add(Loc.T("Schaden: ", "Damage: ") + string.Join(", ", gi.Damage.Where(d => d.Key is not ("chop" or "pickaxe")).Select(d => $"{d.Key} {d.Value:0}")));
+        lines.Add(Loc.T("Gewicht: ", "Weight: ") + gi.Weight.ToString("0.#", Loc.Cur) + (gi.Teleportable == 0 ? Loc.T("  ·  nicht teleportierbar", "  ·  not teleportable") : ""));
+        if (!string.IsNullOrWhiteSpace(gi.Desc)) lines.Add("\n" + gi.Desc);
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>Searchable, filterable item grid. Click picks the item (Shift = full stack).</summary>
+    public static FrameworkElement ItemBrowser(Action<GameItem, bool> pick, Func<GameItem, bool> filter = null, double tile = 52, double height = 520, Func<GameItem, bool> highlight = null)
+    {
+        var items = GameDb.Items.Where(i => filter == null || filter(i)).OrderBy(i => i.Category).ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var search = new TextBox { Width = double.NaN, Margin = new Thickness(0, 0, 0, 10) };
+        var hint = Ui.Mute(Loc.T("🔍  Suchen (Name oder Prefab)…", "🔍  Search (name or prefab)…"), 12.5);
+        hint.IsHitTestVisible = false; hint.Margin = new Thickness(12, 0, 0, 10); hint.VerticalAlignment = VerticalAlignment.Center;
+        var searchGrid = new Grid(); searchGrid.Children.Add(search); searchGrid.Children.Add(hint);
+        search.TextChanged += (_, _) => hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        ItemCat? cat = null;
+        var cats = items.Select(i => i.Category).Distinct().OrderBy(c => c).ToList();
+        var chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var wrap = new WrapPanel();
+        var tiles = new List<(GameItem gi, FrameworkElement el)>();
+        foreach (var gi in items)
+        {
+            var b = new Border
+            {
+                Width = tile, Height = tile, Margin = new Thickness(2), CornerRadius = new CornerRadius(6), Cursor = Cursors.Hand,
+                Background = Ui.B(Ui.Hex("#0E1520")), BorderBrush = Ui.B(Ui.Hex("#1C2A3E")), BorderThickness = new Thickness(1),
+                Child = ItemIcon(gi, tile * 0.82), ToolTip = ItemTooltip(gi) + Loc.T("\n\nKlick: hinzufügen · Shift+Klick: voller Stapel", "\n\nClick: add · Shift+click: full stack"),
+            };
+            if (highlight != null && highlight(gi)) b.BorderBrush = Ui.B(Ui.AccentC, 160);
+            b.MouseEnter += (_, _) => b.Background = Ui.B(Ui.Hex("#1A2638"));
+            b.MouseLeave += (_, _) => b.Background = Ui.B(Ui.Hex("#0E1520"));
+            b.MouseLeftButtonUp += (_, e) => { pick(gi, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)); e.Handled = true; };
+            wrap.Children.Add(b);
+            tiles.Add((gi, b));
+        }
+        var count = Ui.Mute("", 11);
+        void Apply()
+        {
+            var q = search.Text.Trim();
+            int n = 0;
+            foreach (var (gi, el) in tiles)
+            {
+                bool ok = (cat == null || gi.Category == cat) && (q.Length == 0 || gi.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase) || gi.Prefab.Contains(q, StringComparison.OrdinalIgnoreCase) || gi.En.Contains(q, StringComparison.OrdinalIgnoreCase));
+                el.Visibility = ok ? Visibility.Visible : Visibility.Collapsed;
+                if (ok) n++;
+            }
+            count.Text = n + Loc.T(" Gegenstände", " items");
+        }
+        void Chips()
+        {
+            chips.Children.Clear();
+            void Add(ItemCat? c, string label, string glyph)
+            {
+                bool on = cat == c;
+                var row = Ui.Row(Ui.Icon(glyph, 11, on ? Ui.B(Ui.Hex("#1A0E05")) : Ui.R("TextDim")).M(0, 0, 6, 0), Ui.Text(label, 11.5, on ? Ui.B(Ui.Hex("#1A0E05")) : Ui.R("TextDim"), on ? FontWeights.SemiBold : FontWeights.Normal));
+                var b = new Border { Child = row, Padding = new Thickness(10, 5, 11, 5), Margin = new Thickness(0, 0, 6, 6), CornerRadius = new CornerRadius(14), Cursor = Cursors.Hand,
+                    Background = on ? Ui.R("AccentGrad") : Ui.B(Ui.Hex("#101824")), BorderBrush = Ui.B(Ui.Hex("#23324A")), BorderThickness = new Thickness(on ? 0 : 1) };
+                b.MouseLeftButtonUp += (_, _) => { cat = c; Chips(); Apply(); };
+                chips.Children.Add(b);
+            }
+            Add(null, Loc.T("Alle", "All"), "@grid");
+            foreach (var c in cats) Add(c, GameDb.CategoryName(c), GameDb.CategoryGlyph(c));
+        }
+        Chips();
+        search.TextChanged += (_, _) => Apply();
+        Apply();
+        var sv = new ScrollViewer { Content = wrap, Height = height, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        return Ui.Stack(searchGrid, chips, sv, count.M(2, 6, 0, 0));
+    }
+
+    /// <summary>Small icon tile that can be toggled (owned / not owned).</summary>
+    public static Border ToggleTile(FrameworkElement icon, bool on, string tip, Action<bool> set, double size = 46, Color? accent = null)
+    {
+        var c = accent ?? Ui.AccentC;
+        var b = new Border { Width = size, Height = size, Margin = new Thickness(2), CornerRadius = new CornerRadius(6), Cursor = Cursors.Hand, Child = icon, ToolTip = tip, BorderThickness = new Thickness(1) };
+        void Paint()
+        {
+            b.Background = on ? new RadialGradientBrush(Color.FromArgb(70, c.R, c.G, c.B), Color.FromArgb(18, c.R, c.G, c.B)) : Ui.B(Ui.Hex("#0B111A"));
+            b.BorderBrush = on ? Ui.B(c, 150) : Ui.B(Ui.Hex("#1A2638"));
+            icon.Opacity = on ? 1 : 0.28;
+        }
+        Paint();
+        b.MouseLeftButtonUp += (_, e) => { on = !on; Paint(); set(on); e.Handled = true; };
+        return b;
+    }
+
+    /// <summary>Big number tile for dashboards.</summary>
+    public static Border StatTile(string glyph, string label, string value, Color c, string sub = null)
+    {
+        var s = Ui.Stack(
+            Ui.Row(Ui.IconTile(glyph, c, 34, 14).M(0, 0, 10, 0), Ui.Mute(label.ToUpper(Loc.Cur), 10.5)),
+            Ui.Display(value, 24, Ui.B(c)).M(0, 8, 0, 0),
+            sub != null ? Ui.Mute(sub, 11, true).M(0, 2, 0, 0) : null);
+        return Ui.Card(s, new Thickness(16, 14, 16, 14));
+    }
+
+    public static AdaptiveGrid Grid(double min, params UIElement[] kids)
+    {
+        var g = new AdaptiveGrid { MinItemWidth = min };
+        foreach (var k in kids) if (k != null) g.Children.Add(k);
+        return g;
+    }
+}

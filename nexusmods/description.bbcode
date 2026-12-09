@@ -1,0 +1,115 @@
+[center][size=6][b][color=#f5a524]Valheim Save Editor 1.0[/color][/b][/size]
+[size=3][color=#9ca3af]Character · Inventory · Skills · Map · Bosses · World modifiers · Chests · Portals · Tamed animals
+Free · Single exe · No mod loader needed · English / Deutsch[/color][/size][/center]
+
+[line]
+
+[size=5][b][color=#fcd34d]✦ What is this?[/color][/b][/size]
+
+A tool for [b]Windows[/b] that edits your [b]Valheim[/b] character and world saves – local and Steam Cloud. It reads the files, lets you change values in a clean dark interface and writes them back exactly the way the game writes them – an unchanged save comes back byte for byte, the character file gets the game's own SHA-512 checksum.
+
+It is a [b]standalone program[/b]. You do [u]not[/u] need BepInEx or any other mod loader, nothing is installed into the game folder and it works with vanilla Valheim. Made for [b]Valheim 1.0.x[/b] (Deep North, new chunked world format).
+
+Have a look at the pictures in the [b]Images[/b] tab.
+
+[line]
+
+[size=5][b][color=#fcd34d]✦ Features[/color][/b][/size]
+
+[b][color=#f5a524]Overview[/color][/b]
+[list]
+[*]Health / stamina / eitr rings, deaths, kills, distance, buildings, trophies, skill points
+[*]Quick actions: restore vitals, repair everything, master all skills, unlock everything, reveal maps, guardian power ready now
+[/list]
+
+[b][color=#f5a524]Character[/color][/b]
+[list]
+[*]Name, body type, beard and hair style (with the game's names), skin and hair colour with presets
+[*]Health, stamina, eitr, up to three [b]active meals[/b] with remaining time
+[*][b]Guardian power[/b] with the bosses' trophies and cooldown
+[*]Inventory rows (up to 9), valkyrie intro, cheat flag, rune texts, Hugin tips
+[*]Duplicate, export and import characters, expert editor for player keys and custom data
+[/list]
+
+[b][color=#f5a524]Inventory[/color][/b]
+[list]
+[*]Grid with the game's own icons, [b]drag & drop[/b], stacks merge
+[*]Stack, quality, durability, style, equipped, world level, crafter
+[*]Item browser with all [b]994 items[/b], search and categories, Shift+click = full stack
+[*]Repair all, fill stacks, max quality, sort, and [b]save / load loadouts[/b] to move a set to another character
+[/list]
+
+[b][color=#f5a524]Skills & discoveries[/color][/b]
+[list]
+[*]All [b]24 skills[/b] with icons, sliders and presets
+[*]Trophy wall, known recipes, build pieces per tool, crafting-station levels, discovered items and biomes – click to toggle
+[/list]
+
+[b][color=#f5a524]Map[/color][/b]
+[list]
+[*]The [b]real world map[/b], drawn from the game's own minimap data, with fog of war
+[*]Brush to reveal or hide, pins, boss and trader locations, portals, beds, graves, tamed animals, ships
+[*][b]Teleport[/b]: click the map and you spawn there on your next login · set your home point
+[*]Merge the explored map of another character – like the cartography table
+[/list]
+
+[b][color=#f5a524]World[/color][/b]
+[list]
+[*]Day and time of day, [b]defeated bosses[/b] (incl. Deep North), milestones, stop an active raid
+[*][b]World modifiers[/b] like the game's "edit world" menu: presets, combat, death penalty, resources, raids, portals, toggles, fine tuning in percent, world level
+[/list]
+
+[b][color=#f5a524]World objects[/color][/b]
+[list]
+[*]Contents of every [b]chest, barrel, treasure chest and ship cargo[/b] – search an item across all containers, take all into your inventory
+[*]Rename and pair [b]portals[/b], name and level [b]tamed animals[/b] (or tame all wild ones)
+[*][b]Tombstones[/b]: edit, recover into your inventory or remove · beds · sign texts
+[*]Statistics of your buildings and clean-up of dropped items
+[/list]
+
+[b][color=#f5a524]Statistics[/color][/b]
+[list]
+[*]All [b]205 player statistics[/b] by topic plus kills per creature – editable
+[/list]
+
+[b][color=#f5a524]Safety[/color][/b]
+[list]
+[*]Automatic backup before every save (never inside the Steam Cloud folder), restore with one click
+[*]Warning while Valheim is running
+[*]Item icons are read from [b]your own installation[/b] – no game files are included
+[/list]
+
+[line]
+
+[size=5][b][color=#fcd34d]✦ How to use[/color][/b][/size]
+
+[list=1]
+[*][b]Close Valheim.[/b]
+[*]Unzip and start [b]ValheimSaveEditor.exe[/b] – character and world are found by themselves (local and Steam Cloud).
+[*]Change what you want, click [b]Save[/b] (or Ctrl+S).
+[*]Start the game. If Steam asks about a cloud conflict, pick the [b]local[/b] files.
+[/list]
+
+Save locations: [font=Courier New]%USERPROFILE%\AppData\LocalLow\IronGate\Valheim\[/font] and [font=Courier New]Steam\userdata\<id>\892970\remote\[/font]
+Backups: [font=Courier New]%LOCALAPPDATA%\ValheimSaveEditor\Backups[/font]
+
+[spoiler]
+[b]"Windows protected your PC"?[/b] The exe is not code-signed. Click [i]More info → Run anyway[/i].
+[b]Antivirus warning?[/b] Self-contained .NET single-file programs are sometimes flagged by mistake.
+[b]Changes gone after playing?[/b] Edit only while the game is closed.
+[b]Grey icons instead of game icons?[/b] Backups & settings → Valheim installation → Choose… and pick the Valheim folder.
+[b]Map shows only fog?[/b] The map picture comes from the cache Valheim writes when you load the world on this PC – load it once in the game.
+[b]Old world (.fwl/.db)?[/b] Time and modifiers work; bosses, raids and world objects need the 1.0 format – load the world once in Valheim.
+[b]Dedicated server?[/b] Copy the world folder from the server, edit it, copy it back while the server is stopped.
+[/spoiler]
+
+[line]
+
+[size=5][b][color=#fcd34d]✦ Source code[/color][/b][/size]
+
+Open source (MIT): [url=https://github.com/Yukitus86/valheim-savegame-editor]GitHub[/url] – full guide with all screenshots in the README.
+
+[line]
+
+[center][size=2][color=#9ca3af]Unofficial fan tool, not affiliated with Iron Gate or Coffee Stain.
+Bugs or wishes? Write in the Posts tab.[/color][/size][/center]

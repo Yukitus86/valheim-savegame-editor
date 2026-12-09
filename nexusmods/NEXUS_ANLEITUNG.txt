@@ -1,0 +1,77 @@
+So stellst du den Editor auf Nexus Mods ein
+==========================================
+
+Neue Mod anlegen: https://www.nexusmods.com/valheim → oben rechts "Upload" → "Upload mod"
+
+
+Dateien in diesem Ordner
+------------------------
+description.bbcode                    Beschreibung
+images\00_header_1300x372.png         Kopfbild (Header) der Mod-Seite
+images\01_thumbnail_1920x1080.png     Hauptbild / Vorschaubild (als ERSTES hochladen)
+images\02 … 13_*.png                  Screenshots für die Galerie (13 = deutsche Oberfläche)
+..\release\v1.0\ValheimSaveEditor-v1.0-Windows.zip   Hauptdatei (~54 MB)
+
+In den Screenshots ist ein Demo-Spielstand ("Ragnar", Welt "Midgard") zu sehen –
+kein Benutzername, kein Konto-Pfad, keine Steam-ID.
+
+
+Seite 1 – Mod details
+---------------------
+Mod name:        Valheim Save Editor
+Version:         1.0
+Category:        Utilities
+Language:        English
+Adult content:   No
+
+Brief overview / Summary (max. 350 Zeichen):
+Standalone save editor for Valheim 1.0: character, inventory (drag & drop, all items), skills, trophies, recipes, the real world map with fog brush and teleport, bosses, world modifiers, chest contents, portals and tamed animals. Automatic backups, single exe, no mod loader needed. English & German UI.
+
+Detailed description:
+→ den ganzen Inhalt von description.bbcode einfügen.
+  Im Editor auf "BBCode" / "Source" umschalten, sonst werden die Tags als Text angezeigt.
+
+Tags: Utilities, Save Game, Cheats, Quality of Life
+
+
+Seite 2 – Media
+---------------
+1. images\01_thumbnail_1920x1080.png zuerst hochladen → wird das Vorschaubild.
+2. Danach images\02 bis 13 hochladen.
+3. Header: images\00_header_1300x372.png (unter "Header image").
+
+
+Seite 3 – Files
+---------------
+Datei:         release\v1.0\ValheimSaveEditor-v1.0-Windows.zip
+Name:          Valheim Save Editor (Windows)
+Version:       1.0
+Category:      Main Files
+Description:   Windows 10/11 x64. Unzip anywhere and run ValheimSaveEditor.exe. Close Valheim before saving.
+Häkchen:       "Remove the mod manager download button" setzen
+               (eigenes Programm, keine Mod für den Spielordner)
+
+
+Seite 4 – Requirements
+----------------------
+Keine. Ausdrücklich NICHT BepInEx eintragen.
+"Mod requirements notes": None. Standalone program, no mod loader needed.
+
+
+Seite 5 – Permissions & credits
+-------------------------------
+MIT-Lizenz, wie bei den anderen Editoren:
+  Upload permission:        You can upload this file to other sites but you must credit me as the creator
+  Modification permission:  You are allowed to modify my files and release bug fixes or improve on the features so long as you credit me as the original creator
+  Conversion permission:    You can convert this file to work with other games as long as you credit me as the creator
+  Asset use permission:     You are allowed to use the assets in this file without permission as long as you credit me
+  Asset use for sale:       You are not allowed to use assets from this file in any mods/files that are being sold
+
+Credits:
+  Unofficial fan tool, not affiliated with Iron Gate or Coffee Stain.
+  Game icons shown in the editor are read from the player's own installation and belong to Iron Gate.
+
+
+Seite 6 – Publish
+-----------------
+Veröffentlichen. Danach die neue Adresse notieren (https://www.nexusmods.com/valheim/mods/<NUMMER>).

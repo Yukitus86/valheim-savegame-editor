@@ -1,0 +1,7 @@
+bin/
+obj/
+release/
+.vs/
+*.user
+start_prompt.md
+*.vse_tmp

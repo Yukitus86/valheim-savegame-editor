@@ -1,0 +1,149 @@
+<Window x:Class="VSE.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Valheim – Savegame Editor v1.0"
+        Width="1440" Height="920" MinWidth="1060" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}"
+        Foreground="{StaticResource Text}"
+        FontFamily="{StaticResource UiFont}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True"
+        Icon="pack://application:,,,/app.ico"
+        WindowStyle="None" ResizeMode="CanResize">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="52" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Border x:Name="Frame" BorderBrush="#1A2333" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="30"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="244"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ===== title bar ===== -->
+            <Border Grid.ColumnSpan="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource LineSoft}" BorderThickness="0,0,0,1"/>
+            <Border Grid.ColumnSpan="2" Height="1" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#00F2A23A" Offset="0"/>
+                        <GradientStop Color="#AAF2A23A" Offset="0.18"/>
+                        <GradientStop Color="#664FD8FF" Offset="0.55"/>
+                        <GradientStop Color="#004FD8FF" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                <Image Source="pack://application:,,,/logo.png" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="VALHEIM" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" FontSize="15.5"/>
+                    <TextBlock x:Name="SubTitle" Text="SAVEGAME EDITOR" FontSize="9.5" FontFamily="Cascadia Mono, Consolas" Foreground="{StaticResource Neon}"/>
+                </StackPanel>
+            </StackPanel>
+
+            <Grid Grid.Column="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="Pickers" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,12,0" WindowChrome.IsHitTestVisibleInChrome="True" HorizontalAlignment="Left"/>
+                <StackPanel x:Name="TitleActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0"
+                            WindowChrome.IsHitTestVisibleInChrome="True"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button x:Name="BtnMin" Style="{StaticResource ChromeButton}" Content="&#xE921;" Height="52"/>
+                    <Button x:Name="BtnMax" Style="{StaticResource ChromeButton}" Content="&#xE922;" Height="52"/>
+                    <Button x:Name="BtnClose" Style="{StaticResource CloseButton}" Content="&#xE8BB;" Height="52"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ===== sidebar ===== -->
+            <Border Grid.Row="1" Background="{StaticResource Surface}" BorderBrush="{StaticResource LineSoft}" BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="Nav" Margin="0,12,0,12"/>
+                    </ScrollViewer>
+                    <Border x:Name="SideFooter" Grid.Row="1" Margin="12" CornerRadius="12" Padding="14,12" BorderThickness="1" BorderBrush="#33F2A23A">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#2AF2A23A" Offset="0"/>
+                                <GradientStop Color="#0A4FD8FF" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <StackPanel x:Name="SideFooterContent"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ===== page ===== -->
+            <Grid Grid.Row="1" Grid.Column="1" ClipToBounds="True">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <!-- futuristic backdrop: rune grid + aurora + ember glow -->
+                <Rectangle Grid.RowSpan="2" IsHitTestVisible="False">
+                    <Rectangle.Fill>
+                        <DrawingBrush TileMode="Tile" Viewport="0,0,48,48" ViewportUnits="Absolute" Stretch="None">
+                            <DrawingBrush.Drawing>
+                                <GeometryDrawing Geometry="M0,0 L48,0 M0,0 L0,48">
+                                    <GeometryDrawing.Pen><Pen Brush="#0C1622" Thickness="1"/></GeometryDrawing.Pen>
+                                </GeometryDrawing>
+                            </DrawingBrush.Drawing>
+                        </DrawingBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Rectangle Grid.RowSpan="2" IsHitTestVisible="False">
+                    <Rectangle.Fill>
+                        <RadialGradientBrush Center="0.78,-0.05" GradientOrigin="0.78,-0.05" RadiusX="0.7" RadiusY="0.55">
+                            <GradientStop Color="#2635E0B0" Offset="0"/>
+                            <GradientStop Color="#104FD8FF" Offset="0.45"/>
+                            <GradientStop Color="#004FD8FF" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Rectangle Grid.RowSpan="2" IsHitTestVisible="False">
+                    <Rectangle.Fill>
+                        <RadialGradientBrush Center="0.02,1.02" GradientOrigin="0.02,1.02" RadiusX="0.6" RadiusY="0.7">
+                            <GradientStop Color="#22F2A23A" Offset="0"/>
+                            <GradientStop Color="#00F2A23A" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Border x:Name="Banner" Visibility="Collapsed" Background="#33F2A23A" BorderBrush="#66F2A23A" BorderThickness="0,0,0,1" Padding="20,9">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource Icons}" Foreground="{StaticResource Accent}" VerticalAlignment="Center" FontSize="14"/>
+                        <TextBlock x:Name="BannerText" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12.5"/>
+                    </StackPanel>
+                </Border>
+                <ScrollViewer x:Name="PageScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ContentControl x:Name="PageHost" Margin="32,24,32,40" Focusable="False"/>
+                </ScrollViewer>
+                <StackPanel x:Name="Toasts" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,20" IsHitTestVisible="False"/>
+            </Grid>
+
+            <!-- ===== status bar ===== -->
+            <Border Grid.Row="2" Grid.ColumnSpan="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource LineSoft}" BorderThickness="0,1,0,0">
+                <Grid Margin="16,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="GameDot" Width="7" Height="7" Fill="{StaticResource TextMute}" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="GameStatus" FontSize="11.5" Foreground="{StaticResource TextMute}"/>
+                        <TextBlock x:Name="PathText" FontSize="11.5" Foreground="{StaticResource TextMute}" Margin="18,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="620" Cursor="Hand"/>
+                    </StackPanel>
+                    <TextBlock x:Name="StatusRight" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11.5" Foreground="{StaticResource TextMute}"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

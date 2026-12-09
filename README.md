@@ -1,0 +1,249 @@
+<div align="center">
+
+<img src="src/ValheimSaveEditor/logo.png" width="128" alt="Valheim Savegame Editor"/>
+
+# ⚔️ Valheim – Savegame Editor
+
+**Release 1.0 · Windows · English & Deutsch · for Valheim 1.0.x**
+
+[![release](https://img.shields.io/github/v/release/Yukitus86/valheim-savegame-editor?label=release&color=0078D6)](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest)
+[![downloads](https://img.shields.io/github/downloads/Yukitus86/valheim-savegame-editor/total?label=downloads&color=4c1)](https://github.com/Yukitus86/valheim-savegame-editor/releases)
+![Windows x64](https://img.shields.io/badge/Windows-x64-0078D6)
+[![license](https://img.shields.io/github/license/Yukitus86/valheim-savegame-editor?label=license&color=4c1)](LICENSE)
+
+Edit your viking and your world – character, inventory, skills, trophies, recipes, the **real world map**,
+bosses, world modifiers, **chest contents, portals and tamed animals** – with the game's **own icons**,
+in a dark futuristic HUD design.
+
+[**⬇ Download (Releases)**](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest) ·
+[Deutsch ↓](#-kurzanleitung-deutsch)
+
+![Overview](docs/screenshots/overview.jpg)
+
+</div>
+
+---
+
+## Contents
+
+1. [Features](#features)
+2. [Download & installation](#download--installation)
+3. [First start](#first-start)
+4. [Guide – every page explained](#guide--every-page-explained)
+5. [Saving & backups](#saving--backups)
+6. [Troubleshooting](#troubleshooting)
+7. [FAQ](#faq)
+8. [Building from source](#building-from-source)
+9. [Kurzanleitung (Deutsch)](#-kurzanleitung-deutsch)
+
+---
+
+## Features
+
+| | |
+|---|---|
+| 🧔 **Character** | Name, body type, beard & hair, skin and hair colour, health / stamina / eitr, active meals with remaining time, guardian power & cooldown, inventory rows (up to 9). |
+| 🎒 **Inventory** | 8 × N grid with the game's icons, drag & drop (stacks merge), stack / quality / durability / style / equipped / world level / crafter, searchable item browser with all 994 items, repair · fill · max quality · sort, save & load loadouts. |
+| ⭐ **Skills** | All 24 skills with icons, sliders and presets (all 100 / 50 / +10 / 0). |
+| 📜 **Discoveries** | Trophy wall, known recipes, build pieces per tool, crafting-station levels, discovered items and biomes – click to toggle. |
+| 🗺️ **Real world map** | Rendered from the game's own minimap data: fog-of-war brush, pins, boss & trader locations, portals, beds, graves, tamed animals, ships. **Teleport** (set your logout point) and set **home** by clicking. Merge the map of another character. |
+| 📊 **Statistics** | All 205 player statistics by topic plus kills per creature. |
+| 🌍 **World** | Day & time of day, defeated bosses (incl. Deep North), milestones, active raid, **world modifiers** (presets, combat, death penalty, resources, raids, portals, toggles, fine tuning, world level), raw keys. |
+| 📦 **World objects** | Contents of every chest, barrel, treasure chest and ship cargo – search an item across all containers, take everything into your inventory. Rename / pair portals, name and level tamed animals, recover or remove tombstones, edit signs, see who owns which bed, clean up dropped items. |
+| 💾 **Safe** | Unchanged data is written back **byte-identical**, automatic backup before every save, one-click restore. Character files are written with the game's own SHA-512 checksum. |
+| ☁️ **Local & Steam Cloud** | Finds characters and worlds in `LocalLow\IronGate\Valheim` and in every Steam Cloud folder. |
+| 🌐 **Languages** | English (default) and German, switchable at any time – item names in both languages. |
+
+> [!NOTE]
+> **No game files are shipped.** The item and piece icons are read **at runtime from your own Valheim installation**
+> and cached locally. The world map is drawn from the minimap cache Valheim writes for every world you have played.
+
+---
+
+## Download & installation
+
+Go to **[Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest)**:
+
+| System | File | Size |
+|---|---|---|
+| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.0-Windows.zip` (contains one `.exe`) | ~54 MB |
+
+Nothing else needs to be installed – .NET is included in the single file.
+
+1. Download the `.zip` and extract it anywhere (e.g. your Desktop).
+2. Double-click **`ValheimSaveEditor.exe`**.
+3. If Windows SmartScreen shows *“Windows protected your PC”*: click **More info → Run anyway**
+   (the file is not code-signed – that is normal for free fan tools).
+
+---
+
+## First start
+
+1. **Close Valheim.** The game writes character and world regularly and when it quits – it would overwrite your edits.
+2. Start the editor – it finds your newest character and the matching world automatically.
+3. The first start reads the item icons from your Valheim installation (about two seconds, once per game version).
+
+**Top bar:** character and world selector (local / Steam Cloud) · **⟳ Reload** (F5) · **EN | DE** · **Save** (Ctrl+S).
+**Bottom bar:** shows whether Valheim is running, the save file (click to open it in Explorer) and unsaved changes.
+
+---
+
+## Guide – every page explained
+
+### Overview
+Rings for health, stamina and eitr, deaths, kills, distance, buildings, trophies and skill points – and one-click
+**quick actions**: *restore vitals, repair everything, master all skills, unlock everything, reveal maps, power ready now*.
+
+### Character
+![Character](docs/screenshots/character.jpg)
+
+Name, body type, beard and hair style (with the game's names), skin and hair colour with presets and a small preview,
+vitals, up to three **active meals** with remaining time, **guardian power** and cooldown.
+
+![Character – more](docs/screenshots/character-more.jpg)
+
+Further down: inventory rows, valkyrie intro, cheat flag, rune texts, Hugin tips, **duplicate / export / import** the
+character file and an expert area for raw player keys and custom data.
+
+### Inventory
+![Inventory](docs/screenshots/inventory.jpg)
+
+- **Drag** items to move or merge stacks, **click** a slot to edit stack, quality, durability, style, equipped, world level and crafter.
+- The browser on the right lists all items with search and categories – **click** adds one, **Shift+click** a full stack.
+- **Repair all, Fill stacks, Max quality, Sort, Clear**, and **Save / Load loadout** (JSON) to move a whole set to another character.
+
+### Skills
+![Skills](docs/screenshots/skills.jpg)
+
+### Discoveries
+![Discoveries](docs/screenshots/discoveries.jpg)
+
+Tabs for **trophies**, **recipes**, **build pieces** (hammer, hoe, cultivator, feast table) and **stations & biomes**.
+Owned items glow, missing ones are dimmed – one click toggles. *Collect all / Learn all / Unlock all* per tab.
+
+### Map
+![Map](docs/screenshots/map.jpg)
+
+- **Mouse wheel** zooms, **right mouse button** pans.
+- Tools: **Pan · Reveal · Hide** (brush with adjustable size) · **Pin** · **Teleport** (you spawn there on your next login) · **Home**.
+- Toggle **bosses & traders** and **portals, beds, animals, ships**; *Add them as pins* writes them into your in-game map.
+- **Merge map from another character** works like the cartography table.
+
+### Statistics
+![Statistics](docs/screenshots/statistics.jpg)
+
+### World
+![World](docs/screenshots/world.jpg)
+
+Day and time of day (*morning, noon, evening, +1 day*), **bosses** (click to toggle), milestones, the active raid
+(*stop raid*, reset timer) and the **world modifiers** – exactly like the game's *edit world* menu, plus fine tuning in percent:
+
+![World modifiers](docs/screenshots/world-modifiers.jpg)
+
+### World objects
+![World objects](docs/screenshots/world-objects.jpg)
+
+Everything that is stored in the world's chunk files:
+**containers** (edit contents, search an item in all chests, take all into inventory), **portals** (rename, green = linked pair),
+**creatures** (tamed: name, stars, tame/untame – or tame all wild ones), **tombstones** (edit, recover into inventory, remove),
+**beds**, **signs** and **stats & clean-up** (most-built pieces, remove dropped items).
+
+---
+
+## Saving & backups
+
+![Backups](docs/screenshots/backups.jpg)
+
+- **Save** (or **Ctrl+S**) first makes a backup, then writes your changes.
+- Backups live in `%LOCALAPPDATA%\ValheimSaveEditor\Backups` – **never** inside the Steam Cloud folder.
+- **Backups & settings → Restore** brings any backup back (the current state is backed up first).
+- Character: written exactly like the game (length, data, SHA-512). World: only the meta file, `db2` and the chunk files you changed are rewritten.
+
+---
+
+## Troubleshooting
+
+<details open>
+<summary><b>Icons are missing (grey symbols instead of game icons)</b></summary>
+
+The editor looks in every Steam library. If Valheim is somewhere unusual: **Backups & settings → Valheim installation → Choose…**
+and select the `Valheim` folder (the one containing `valheim_Data`). Everything else works without icons too.
+</details>
+
+<details>
+<summary><b>No character / world found</b></summary>
+
+Saves are searched in:
+
+- **Local:** `%USERPROFILE%\AppData\LocalLow\IronGate\Valheim\characters_local` and `worlds_local`
+- **Steam Cloud:** `%STEAM%\userdata\<id>\892970\remote\characters` and `worlds`
+
+Use *Open file…* on the empty page to pick a `.fch` or `_main.N.fwl2` by hand.
+</details>
+
+<details>
+<summary><b>My changes are gone after playing</b></summary>
+
+Valheim was still running while you saved. Close the game, edit, save, then start the game.
+If Steam asks about a **cloud conflict**, choose the **local** files.
+</details>
+
+<details>
+<summary><b>The map only shows fog</b></summary>
+
+The map picture comes from the minimap cache Valheim writes when you load a world on this PC (`worlds_local\<world>\cacheMinimap*`).
+Load the world once in the game – pins, positions and the fog brush work without it.
+</details>
+
+<details>
+<summary><b>Something went wrong – how do I undo?</b></summary>
+
+**Backups & settings → Restore** on the backup from before your edit, or copy the files from
+`%LOCALAPPDATA%\ValheimSaveEditor\Backups\…` back by hand.
+</details>
+
+---
+
+## FAQ
+
+**Is it safe?** The editor only touches the character file and the world files you edit, and always makes a backup first. Unchanged parts are written back byte-identical.
+**Old worlds (`.fwl` / `.db`)?** Time and modifiers are editable; bosses, raids and world objects need the new 1.0 format – load the world once in Valheim.
+**Dedicated servers?** Copy the world folder from the server, edit it, copy it back while the server is stopped.
+**Achievements?** Steam achievements are reported by the game, not by the save.
+**Why 59 MB?** The .NET runtime is included so you don't need to install anything.
+
+---
+
+## Building from source
+
+Requires the .NET 10 SDK.
+
+```powershell
+.\publish.ps1 -Version 1.0
+```
+
+Creates `release\v1.0\ValheimSaveEditor.exe` and the zip.
+The embedded game database (item names in English/German, stacks, recipes, pieces, stations, world-modifier presets…) is generated from an
+installed Valheim with `tools\gen_gamedata.py`, `gen_extra.py`, `gen_custom.py`, `gen_zdo.py` (Python + UnityPy) and packed with `tools\pack.ps1`.
+
+---
+
+## 🇩🇪 Kurzanleitung (Deutsch)
+
+1. **Herunterladen:** Unter [Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest) die `.zip` laden und entpacken.
+2. **Valheim schließen**, dann `ValheimSaveEditor.exe` starten (SmartScreen: *Weitere Informationen → Trotzdem ausführen*).
+3. Oben rechts **EN | DE** auf **DE** stellen – der Editor merkt sich die Sprache.
+4. Oben Charakter und Welt wählen (lokal oder Steam Cloud), bearbeiten, mit **Speichern** (Strg+S) sichern – vorher wird automatisch ein Backup angelegt.
+5. **Steam Cloud:** Fragt Steam nach einem Konflikt, die **lokalen** Dateien wählen.
+6. **Rückgängig:** *Backups & Einstellungen → Wiederherstellen*.
+
+![Deutsche Oberfläche](docs/screenshots/overview-de.jpg)
+
+---
+
+<div align="center">
+
+**Release 1.0** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
+No game files are included – icons are read from your own installation at runtime.
+
+</div>
