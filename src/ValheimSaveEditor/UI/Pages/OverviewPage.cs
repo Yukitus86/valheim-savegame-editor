@@ -31,7 +31,7 @@ public sealed class OverviewPage : PageBase
         var rings = Ui.Row(
             Ring("@heart", Loc.T("Leben", "Health"), p.Health, p.MaxHealth, Ui.DangerC),
             Ring("@bolt", Loc.T("Ausdauer", "Stamina"), p.Stamina, p.MaxStamina, GP).M(18, 0, 0, 0),
-            Ring("@sparkle", "Eitr", p.Eitr, Math.Max(p.MaxEitr, 1), Ui.PurpleC).M(18, 0, 0, 0));
+            Ring("@sparkle", Loc.T("Eitr", "Eitr"), p.Eitr, Math.Max(p.MaxEitr, 1), Ui.PurpleC).M(18, 0, 0, 0));
         var hero = Ui.Card(Ui.Split(left, rings, 24), new Thickness(26, 22, 26, 22), Ui.AccentC);
         root.Children.Add(hero);
 

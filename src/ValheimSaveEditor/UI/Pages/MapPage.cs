@@ -89,7 +89,7 @@ public sealed class MapPage : PageBase
                 {
                     int h = Hashing.Stable(sp.P);
                     foreach (var l in ws.Locations.Where(l => l.Hash == h))
-                        view.Markers.Add(new MapMarker { Pos = l.Pos, Glyph = sp.G, Label = Loc.En ? sp.En : sp.De, Color = Ui.Hex(sp.Hex) });
+                        view.Markers.Add(new MapMarker { Pos = l.Pos, Glyph = sp.G, Label = Loc.T(sp.De, sp.En), Color = Ui.Hex(sp.Hex) });
                 }
             if (_showObjects && ws != null && ws == s.World && s.Objects != null)
                 foreach (var z in s.Objects.All)

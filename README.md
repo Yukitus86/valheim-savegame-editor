@@ -4,7 +4,7 @@
 
 # ⚔️ Valheim – Savegame Editor
 
-**Release 1.0 · Windows & Linux / Steam Deck · English & Deutsch · for Valheim 1.0.x**
+**Release 1.1 · Windows & Linux / Steam Deck · English · Deutsch · Русский · for Valheim 1.0.x**
 
 [![release](https://img.shields.io/github/v/release/Yukitus86/valheim-savegame-editor?label=release&color=0078D6)](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/Yukitus86/valheim-savegame-editor/total?label=downloads&color=4c1)](https://github.com/Yukitus86/valheim-savegame-editor/releases)
@@ -17,7 +17,8 @@ bosses, world modifiers, **chest contents, portals and tamed animals** – with 
 in a dark futuristic HUD design.
 
 [**⬇ Download (Releases)**](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest) ·
-[Deutsch ↓](#-kurzanleitung-deutsch)
+[Deutsch ↓](#-kurzanleitung-deutsch) ·
+[Русский ↓](#-краткое-руководство-русский)
 
 ![Overview](docs/screenshots/overview.jpg)
 
@@ -35,7 +36,9 @@ in a dark futuristic HUD design.
 6. [Troubleshooting](#troubleshooting)
 7. [FAQ](#faq)
 8. [Building from source](#building-from-source)
-9. [Kurzanleitung (Deutsch)](#-kurzanleitung-deutsch)
+9. [Changelog](#changelog)
+10. [Kurzanleitung (Deutsch)](#-kurzanleitung-deutsch)
+11. [Краткое руководство (Русский)](#-краткое-руководство-русский)
 
 ---
 
@@ -53,7 +56,7 @@ in a dark futuristic HUD design.
 | 📦 **World objects** | Contents of every chest, barrel, treasure chest and ship cargo – search an item across all containers, take everything into your inventory. Rename / pair portals, name and level tamed animals, recover or remove tombstones, edit signs, see who owns which bed, clean up dropped items. |
 | 💾 **Safe** | Unchanged data is written back **byte-identical**, automatic backup before every save, one-click restore. Character files are written with the game's own SHA-512 checksum. |
 | ☁️ **Local & Steam Cloud** | Finds characters and worlds in `LocalLow\IronGate\Valheim` and in every Steam Cloud folder. |
-| 🌐 **Languages** | English (default) and German, switchable at any time – item names in both languages. |
+| 🌐 **Languages** | English (default), German and Russian – pick one from the language menu at the top right at any time. Item, skill and world names come from the game's own translations. |
 
 > [!NOTE]
 > **No game files are shipped.** The item and piece icons are read **at runtime from your own Valheim installation**
@@ -67,8 +70,8 @@ Go to **[Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases
 
 | System | File | Size |
 |---|---|---|
-| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.0-Windows.zip` (contains one `.exe`) | ~54 MB |
-| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.0-Linux-x64.tar.gz` | ~41 MB |
+| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.1-Windows.zip` (contains one `.exe`) | ~54 MB |
+| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.1-Linux-x64.tar.gz` | ~41 MB |
 
 Nothing else needs to be installed – .NET is included in the single file.
 
@@ -87,9 +90,9 @@ Nothing else needs to be installed – .NET is included in the single file.
 > report whether it works.
 
 1. Steam Deck: switch to **Desktop Mode** (Power button → *Switch to Desktop*).
-2. Download `ValheimSaveEditor-v1.0-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
+2. Download `ValheimSaveEditor-v1.1-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
    ```bash
-   tar -xzf ValheimSaveEditor-v1.0-Linux-x64.tar.gz
+   tar -xzf ValheimSaveEditor-v1.1-Linux-x64.tar.gz
    ./ValheimSaveEditor
    ```
 3. If it doesn't start by double-click: right-click the file → *Properties → Permissions →* tick *Is executable*
@@ -243,14 +246,28 @@ Load the world once in the game – pins, positions and the fog brush work witho
 Requires the .NET 10 SDK.
 
 ```powershell
-.\publish.ps1 -Version 1.0                  # both editions
-.\publish.ps1 -Version 1.0 -Edition Linux   # only one
+.\publish.ps1 -Version 1.1                  # both editions
+.\publish.ps1 -Version 1.1 -Edition Linux   # only one
 ```
 
-Creates `release\v1.0\Windows\` (WPF single-file `.exe` + zip) and `release\v1.0\Linux\` (Avalonia single-file binary + `.tar.gz`).
+Creates `release\v1.1\Windows\` (WPF single-file `.exe` + zip) and `release\v1.1\Linux\` (Avalonia single-file binary + `.tar.gz` + `.zip`).
 `src/ValheimSaveEditor.Linux` shares the save code, game data and all pages with the Windows project.
 The embedded game database (item names in English/German, stacks, recipes, pieces, stations, world-modifier presets…) is generated from an
 installed Valheim with `tools\gen_gamedata.py`, `gen_extra.py`, `gen_custom.py`, `gen_zdo.py` (Python + UnityPy) and packed with `tools\pack.ps1`.
+Russian game names come from the game's localisation via `tools\gen_ru.py` (→ `Data\gamedata_ru.json.gz`); the Russian UI texts live in
+`Data\lang_ru.json` (keyed by the English text) – `tools\check_lang_ru.py` lists any text that still lacks a translation.
+
+---
+
+## Changelog
+
+**1.1**
+- New language: **Russian (Русский)** – the whole interface plus item, skill, biome and world-modifier names from the game's own translation.
+- Language switch is now a **drop-down menu** (title bar and *Backups & settings*) instead of the EN | DE toggle.
+- Your saved language choice carries over from 1.0.
+
+**1.0**
+- First release (Windows), Linux / Steam Deck edition added later.
 
 ---
 
@@ -258,7 +275,7 @@ installed Valheim with `tools\gen_gamedata.py`, `gen_extra.py`, `gen_custom.py`,
 
 1. **Herunterladen:** Unter [Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest) die `.zip` (Windows) bzw. `.tar.gz` (Linux / Steam Deck, Desktop-Modus) laden und entpacken.
 2. **Valheim schließen**, dann `ValheimSaveEditor.exe` starten (SmartScreen: *Weitere Informationen → Trotzdem ausführen*).
-3. Oben rechts **EN | DE** auf **DE** stellen – der Editor merkt sich die Sprache.
+3. Oben rechts im **Sprachmenü** *Deutsch* wählen – der Editor merkt sich die Sprache.
 4. Oben Charakter und Welt wählen (lokal oder Steam Cloud), bearbeiten, mit **Speichern** (Strg+S) sichern – vorher wird automatisch ein Backup angelegt.
 5. **Steam Cloud:** Fragt Steam nach einem Konflikt, die **lokalen** Dateien wählen.
 6. **Rückgängig:** *Backups & Einstellungen → Wiederherstellen*.
@@ -268,9 +285,23 @@ installed Valheim with `tools\gen_gamedata.py`, `gen_extra.py`, `gen_custom.py`,
 
 ---
 
+## 🇷🇺 Краткое руководство (Русский)
+
+1. **Скачать:** на странице [Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest) загрузите `.zip` (Windows) или `.tar.gz` (Linux / Steam Deck, режим рабочего стола) и распакуйте.
+2. **Закройте Valheim**, затем запустите `ValheimSaveEditor.exe` (SmartScreen: *Подробнее → Выполнить в любом случае*).
+3. В **меню языка** справа вверху выберите *Русский* – редактор запомнит выбор.
+4. Выберите персонажа и мир вверху (локально или Steam Cloud), внесите изменения и нажмите **Сохранить** (Ctrl+S) – перед этим автоматически создаётся резервная копия.
+5. **Steam Cloud:** если Steam спросит о конфликте, выберите **локальные** файлы.
+6. **Отмена изменений:** *Копии и настройки → Восстановить*.
+7. **Linux / Steam Deck:** управление то же; версия для Linux пока проверялась только под Windows – будем рады отзывам.
+
+![Русский интерфейс](docs/screenshots/overview-ru.jpg)
+
+---
+
 <div align="center">
 
-**Release 1.0** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
+**Release 1.1** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
 No game files are included – icons are read from your own installation at runtime.
 
 </div>

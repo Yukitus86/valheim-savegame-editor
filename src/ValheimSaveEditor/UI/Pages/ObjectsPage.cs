@@ -120,7 +120,7 @@ public sealed class ObjectsPage : PageBase
             cards.Add(Ui.Card(body, new Thickness(16, 14, 16, 12), Open.Contains(zz) ? Ui.AccentC : null));
         }
         root.Children.Add(Widgets.Grid(Open.Count > 0 ? 520 : 380, cards.ToArray()));
-        if (shown.Count > 120) root.Children.Add(Ui.Mute(Loc.T($"{shown.Count - 120} weitere – Suche oder Filter verwenden.", $"{shown.Count - 120} more – use search or filters."), 11.5).M(2, 8, 0, 0));
+        if (shown.Count > 120) root.Children.Add(Ui.Mute(Loc.F("{0} weitere – Suche oder Filter verwenden.", "{0} more – use search or filters.", shown.Count - 120), 11.5).M(2, 8, 0, 0));
     }
 
     /// <summary>Moves items into free slots of the character's inventory. Returns how many were moved.</summary>
@@ -166,7 +166,7 @@ public sealed class ObjectsPage : PageBase
         var tamed = creatures.Where(IsTamed).ToList();
         var wildTameable = creatures.Where(z => !IsTamed(z) && z.Info?.Kind == "tameable").ToList();
         root.Children.Add(Ui.Section(Loc.T("Gezähmte Tiere", "Tamed creatures"), Loc.T("Name, Sterne und Zähmung deiner Tiere.", "Name, stars and taming of your animals."),
-            wildTameable.Count > 0 ? Ui.Btn(Loc.T($"Alle {wildTameable.Count} wilden zähmen", $"Tame all {wildTameable.Count} wild ones"), () => { foreach (var z in wildTameable) z.SetInt(ZKeys.Tamed, 1); s.WorldChanged(); s.Refresh(); }, "@horse") : null));
+            wildTameable.Count > 0 ? Ui.Btn(Loc.F("Alle {0} wilden zähmen", "Tame all {0} wild ones", wildTameable.Count), () => { foreach (var z in wildTameable) z.SetInt(ZKeys.Tamed, 1); s.WorldChanged(); s.Refresh(); }, "@horse") : null));
         if (tamed.Count == 0) root.Children.Add(Ui.Card(Ui.Dim(Loc.T("Keine gezähmten Tiere in dieser Welt.", "No tamed creatures in this world."), 12.5)));
         var cards = new List<UIElement>();
         foreach (var z in tamed)
@@ -229,7 +229,7 @@ public sealed class ObjectsPage : PageBase
         var drops = all.Where(z => z.Info?.Kind == "item").ToList();
         root.Children.Add(Ui.Section(Loc.T("Aufräumen", "Clean-up"), Loc.T("Entfernt Objekte dauerhaft aus der Welt (Backup wird beim Speichern angelegt).", "Removes objects permanently from the world (a backup is made when saving).")));
         root.Children.Add(Widgets.Grid(360,
-            OverviewPage.ActionTile("@trash", Loc.T($"Herumliegende Gegenstände entfernen ({drops.Count})", $"Remove dropped items ({drops.Count})"), Loc.T("Alles, was lose auf dem Boden liegt.", "Everything lying loose on the ground."), Ui.AccentC,
+            OverviewPage.ActionTile("@trash", Loc.F("Herumliegende Gegenstände entfernen ({0})", "Remove dropped items ({0})", drops.Count), Loc.T("Alles, was lose auf dem Boden liegt.", "Everything lying loose on the ground."), Ui.AccentC,
                 () => Ui.Confirm(Loc.T("Gegenstände entfernen?", "Remove items?"), drops.Count + Loc.T(" lose Gegenstände werden gelöscht.", " loose items are deleted."), Loc.T("Entfernen", "Remove"),
                     () => { foreach (var z in drops) o.Delete(z); s.WorldChanged(); s.Toast(Loc.T("Entfernt: ", "Removed: ") + drops.Count); s.Refresh(); })),
             OverviewPage.ActionTile("@skull", Loc.T("Alle Grabsteine entfernen", "Remove all tombstones"), Loc.T("Löscht Gräber samt Inhalt.", "Deletes graves including their contents."), Ui.DangerC,

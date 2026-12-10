@@ -10,7 +10,7 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        Core.Loc.Set(Prefs.Current.Language != "de");
+        Core.Loc.Set(Core.Loc.FromCode(Prefs.Current.Language));
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             desktop.MainWindow = new MainWindow();
         base.OnFrameworkInitializationCompleted();

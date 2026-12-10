@@ -36,7 +36,7 @@ public sealed class StatsPage : PageBase
             Widgets.StatTile("@moon", Loc.T("Nächte geschlafen", "Nights slept"), Loc.N(st[(int)StatId.Sleep]), Ui.PurpleC)));
 
         var tabs = new List<(int, string)>();
-        for (int i = 0; i < Groups.Length; i++) tabs.Add((i, Loc.En ? Groups[i].En : Groups[i].De));
+        for (int i = 0; i < Groups.Length; i++) tabs.Add((i, Loc.T(Groups[i].De, Groups[i].En)));
         tabs.Add((Groups.Length, Loc.T("Sonstiges", "Other")));
         tabs.Add((Groups.Length + 1, Loc.T("Kills pro Kreatur", "Kills per creature")));
         root.Children.Add(Ui.Segmented(tabs, _tab, v => { _tab = v; s.Refresh(); }).M(0, 22, 0, 14));
@@ -92,9 +92,10 @@ public sealed class StatsPage : PageBase
 
     private static string Label(string n)
     {
-        if (!Loc.En && De.TryGetValue(n, out var d)) return d;
-        if (!Loc.En && n.StartsWith("DeathBy")) return Loc.T("Tod durch ", "") + Split(n[7..]);
-        return Split(n);
+        if (Loc.De && De.TryGetValue(n, out var d)) return d;
+        if (Loc.De && n.StartsWith("DeathBy")) return "Tod durch " + Split(n[7..]);
+        var en = Split(n);
+        return Loc.Ru ? Loc.T(en, en) : en;
     }
 
     private static string Split(string n) => Regex.Replace(n, "(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ");

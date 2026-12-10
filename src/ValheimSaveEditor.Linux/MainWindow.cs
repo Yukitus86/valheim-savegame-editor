@@ -43,7 +43,7 @@ public sealed class MainWindow : Window, Ui.IHost
 
     public MainWindow()
     {
-        Title = "Valheim – Savegame Editor v1.0";
+        Title = "Valheim – Savegame Editor v1.1";
         Width = 1440; Height = 920; MinWidth = 1060; MinHeight = 660;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = Ui.R("Bg");
@@ -63,7 +63,7 @@ public sealed class MainWindow : Window, Ui.IHost
             var p = _s.CharEntry?.Path;
             if (p != null && File.Exists(p)) Ui.OpenPath(Path.GetDirectoryName(p));
         });
-        Loc.Changed += () => { Prefs.Current.Language = Loc.En ? "en" : "de"; Prefs.Current.Save(); BuildChrome(); ShowPage(_current, false); };
+        Loc.Changed += () => { Prefs.Current.Language = Loc.Code; Prefs.Current.Save(); BuildChrome(); ShowPage(_current, false); };
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.S && e.KeyModifiers.HasFlag(KeyModifiers.Control)) { SaveAll(); e.Handled = true; }
@@ -191,9 +191,9 @@ public sealed class MainWindow : Window, Ui.IHost
         BuildPickers();
         _titleActions.Children.Clear();
         _titleActions.Children.Add(Ui.Ghost("", Reload, "", Loc.T("Neu laden (F5)", "Reload (F5)")).M(0, 0, 8, 0));
-        _titleActions.Children.Add(Ui.Segmented(new[] { (true, "EN"), (false, "DE") }, Loc.En, en => Dispatcher.UIThread.Post(() => Loc.Set(en))).M(0, 0, 12, 0));
+        _titleActions.Children.Add(Ui.LangMenu().M(0, 0, 12, 0));
         _titleActions.Children.Add(Ui.Accent(Loc.T("Speichern", "Save"), SaveAll, "").Tip(Loc.T("Speichern (Strg+S) – legt vorher automatisch ein Backup an", "Save (Ctrl+S) – creates a backup first")));
-        _subTitle.Text = Loc.T("SAVEGAME-EDITOR  ·  v1.0", "SAVEGAME EDITOR  ·  v1.0");
+        _subTitle.Text = Loc.T("SAVEGAME-EDITOR  ·  v1.1", "SAVEGAME EDITOR  ·  v1.1");
         BuildFooter();
         UpdateStatus();
         UpdateGameStatus();
@@ -206,7 +206,7 @@ public sealed class MainWindow : Window, Ui.IHost
         foreach (var p in _pages)
         {
             if (p is WorldPage) _nav.Children.Add(Ui.Mute(Loc.T("WELT", "WORLD"), 10).M(26, 18, 0, 8));
-            if (p is BackupsPage) _nav.Children.Add(Ui.Mute("SYSTEM", 10).M(26, 18, 0, 8));
+            if (p is BackupsPage) _nav.Children.Add(Ui.Mute(Loc.T("SYSTEM", "SYSTEM"), 10).M(26, 18, 0, 8));
             var content = Ui.Row(Ui.Icon(p.Glyph, 15).M(0, 0, 14, 0), new TextBlock { Text = p.Title, FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center });
             var rb = new RadioButton { Content = content, GroupName = "nav", IsChecked = p == _current, Tag = p };
             rb.Classes.Add("nav");
@@ -258,7 +258,7 @@ public sealed class MainWindow : Window, Ui.IHost
         ToolTip.SetTip(_pathText, Loc.T("Ordner öffnen", "Open folder"));
         bool dirty = _s.CharDirty || _s.WorldDirty;
         _statusRight.Text = (dirty ? Loc.T("● Ungespeicherte Änderungen   ·   ", "● Unsaved changes   ·   ") : "") +
-                            (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v1.0";
+                            (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v1.1";
     }
 
     private void UpdateGameStatus()
@@ -512,14 +512,14 @@ public sealed class MainWindow : Window, Ui.IHost
         await Task.Delay(600);
         Directory.CreateDirectory(dir);
         var want = only?.Split(',').Select(int.Parse).ToHashSet();
-        bool startEn = Loc.En;
-        foreach (var en in new[] { true, false })
+        var startLang = Loc.Current;
+        foreach (var lang in new[] { Lang.En, Lang.De, Lang.Ru })
         {
-            Loc.Set(en);
+            Loc.Set(lang);
             for (int i = 0; i < _pages.Count; i++)
             {
                 if (want != null && !want.Contains(i)) continue;
-                if (!en && i > 1 && want == null) break;
+                if (lang != Lang.En && i > 1 && want == null) break;
                 if (_pages[i] is ObjectsPage) ObjectsPage.PrepareShot(_s);
                 if (_pages[i] is MapPage) MapPage.PrepareShot();
                 ShowPage(_pages[i], false);
@@ -532,12 +532,12 @@ public sealed class MainWindow : Window, Ui.IHost
                     var size = new PixelSize((int)Bounds.Width, (int)Bounds.Height);
                     using var rtb = new RenderTargetBitmap(size, new Vector(96, 96));
                     rtb.Render(this);
-                    rtb.Save(Path.Combine(dir, $"linux_{(en ? "en" : "de")}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png"));
+                    rtb.Save(Path.Combine(dir, $"linux_{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png"));
                     if (max < 10) break;
                 }
             }
         }
-        Loc.Set(startEn);
+        Loc.Set(startLang);
         _s.CharDirty = _s.WorldDirty = false;
         _closingConfirmed = true;
         Close();

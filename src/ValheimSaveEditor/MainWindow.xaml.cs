@@ -53,7 +53,7 @@ public partial class MainWindow : Window, Ui.IHost
             if (p != null && File.Exists(p)) System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + p + "\"");
         };
 
-        Loc.Changed += () => { Prefs.Current.Language = Loc.En ? "en" : "de"; Prefs.Current.Save(); BuildChrome(); ShowPage(_current, false); };
+        Loc.Changed += () => { Prefs.Current.Language = Loc.Code; Prefs.Current.Save(); BuildChrome(); ShowPage(_current, false); };
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control) { SaveAll(); e.Handled = true; }
@@ -109,14 +109,14 @@ public partial class MainWindow : Window, Ui.IHost
         await Task.Delay(500);
         Directory.CreateDirectory(dir);
         var want = only?.Split(',').Select(int.Parse).ToHashSet();
-        bool startEn = Loc.En;
-        foreach (var en in new[] { true, false })
+        var startLang = Loc.Current;
+        foreach (var lang in new[] { Lang.En, Lang.De, Lang.Ru })
         {
-            Loc.Set(en);
+            Loc.Set(lang);
             for (int i = 0; i < _pages.Count; i++)
             {
                 if (want != null && !want.Contains(i)) continue;
-                if (!en && i > 1 && want == null) break;
+                if (lang != Lang.En && i > 1 && want == null) break;
                 if (_pages[i] is ObjectsPage) ObjectsPage.PrepareShot(_s);
                 if (_pages[i] is MapPage) MapPage.PrepareShot();
                 ShowPage(_pages[i], false);
@@ -132,12 +132,12 @@ public partial class MainWindow : Window, Ui.IHost
                     rtb.Render(this);
                     var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
                     enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
-                    using (var fs = File.Create(Path.Combine(dir, $"{(en ? "en" : "de")}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png"))) enc.Save(fs);
+                    using (var fs = File.Create(Path.Combine(dir, $"{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png"))) enc.Save(fs);
                     if (PageScroll.ScrollableHeight < 10) break;
                 }
             }
         }
-        Loc.Set(startEn);
+        Loc.Set(startLang);
         _s.CharDirty = _s.WorldDirty = false;
         Application.Current.Shutdown();
     }
@@ -150,11 +150,11 @@ public partial class MainWindow : Window, Ui.IHost
         BuildPickers();
         TitleActions.Children.Clear();
         TitleActions.Children.Add(Ui.Ghost("", Reload, "", Loc.T("Neu laden (F5)", "Reload (F5)")).M(0, 0, 8, 0));
-        TitleActions.Children.Add(Ui.Segmented(new[] { (true, "EN"), (false, "DE") }, Loc.En, en => Dispatcher.BeginInvoke(() => Loc.Set(en))).M(0, 0, 12, 0));
+        TitleActions.Children.Add(Ui.LangMenu().M(0, 0, 12, 0));
         var save = Ui.Accent(Loc.T("Speichern", "Save"), SaveAll, "");
         save.ToolTip = Loc.T("Speichern (Strg+S) – legt vorher automatisch ein Backup an", "Save (Ctrl+S) – creates a backup first");
         TitleActions.Children.Add(save);
-        SubTitle.Text = Loc.T("SAVEGAME-EDITOR  ·  v1.0", "SAVEGAME EDITOR  ·  v1.0");
+        SubTitle.Text = Loc.T("SAVEGAME-EDITOR  ·  v1.1", "SAVEGAME EDITOR  ·  v1.1");
         BuildFooter();
         UpdateStatus();
         UpdateGameStatus();
@@ -220,7 +220,7 @@ public partial class MainWindow : Window, Ui.IHost
         PathText.ToolTip = Loc.T("Im Explorer zeigen", "Show in Explorer");
         bool dirty = _s.CharDirty || _s.WorldDirty;
         StatusRight.Text = (dirty ? Loc.T("● Ungespeicherte Änderungen   ·   ", "● Unsaved changes   ·   ") : "") +
-                           (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v1.0";
+                           (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v1.1";
         BuildFooter();
     }
 

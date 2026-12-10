@@ -42,7 +42,7 @@ public sealed class CharacterPage : PageBase
         {
             var l = new List<(string, string)> { (none, Loc.T("Keine", "None")) };
             if (styles.TryGetValue(key, out var v))
-                foreach (var x in v) if (!x[0].EndsWith("None")) l.Add((x[0], (Loc.En ? x[1] : x[2]) + "  ·  " + x[0]));
+                foreach (var x in v) if (!x[0].EndsWith("None")) l.Add((x[0], Loc.G(x[1], x[2]) + "  ·  " + x[0]));
             return l;
         }
         var beards = Opts("beard", "BeardNone"); var hairs = Opts("hair", "HairNone");
@@ -70,7 +70,7 @@ public sealed class CharacterPage : PageBase
         root.Children.Add(Widgets.Grid(300,
             Vital("@heart", Loc.T("Leben", "Health"), p.Health, Math.Max(p.MaxHealth, 1), Ui.DangerC, v => { p.Health = (float)v; s.Changed(); }),
             Vital("@bolt", Loc.T("Ausdauer", "Stamina"), p.Stamina, Math.Max(p.MaxStamina, 1), Ui.GoldC, v => { p.Stamina = (float)v; s.Changed(); }),
-            Vital("@sparkle", "Eitr", p.Eitr, Math.Max(p.MaxEitr, 1), Ui.PurpleC, v => { p.Eitr = (float)v; s.Changed(); })));
+            Vital("@sparkle", Loc.T("Eitr", "Eitr"), p.Eitr, Math.Max(p.MaxEitr, 1), Ui.PurpleC, v => { p.Eitr = (float)v; s.Changed(); })));
 
         // ================= food =================
         root.Children.Add(Ui.Section(Loc.T("Aktive Mahlzeiten", "Active meals"), Loc.T("Bis zu drei Gerichte gleichzeitig – mit verbleibender Wirkdauer.", "Up to three dishes at once – with the time they still last."),
@@ -86,7 +86,7 @@ public sealed class CharacterPage : PageBase
             var gi = GameDb.ItemByPrefab(f.Name);
             double max = Math.Max(gi?.FoodBurnTime ?? 1800, f.Time);
             var timeLbl = Ui.Mute(Loc.Duration(f.Time), 11.5);
-            var slider = Ui.SliderRow(f.Time, 0, max, v => { f.Time = (float)v; timeLbl.Text = Loc.Duration(v); s.Changed(); }, 0, " s");
+            var slider = Ui.SliderRow(f.Time, 0, max, v => { f.Time = (float)v; timeLbl.Text = Loc.Duration(v); s.Changed(); }, 0, Loc.T(" s", " s"));
             var head = Ui.Split(Ui.Row(Widgets.ItemIcon(gi, 46).M(0, 0, 12, 0), Ui.Stack(Ui.Text(gi?.Name ?? f.Name, 14, null, FontWeights.SemiBold),
                     Ui.Mute(gi == null ? "" : $"❤ {gi.FoodHealth:0}   ⚡ {gi.FoodStamina:0}" + (gi.FoodEitr > 0 ? $"   ✦ {gi.FoodEitr:0}" : ""), 11.5))),
                 Ui.Ghost("", () => { p.Foods.Remove(f); s.Changed(); s.Refresh(); }, "", Loc.T("Entfernen", "Remove")));

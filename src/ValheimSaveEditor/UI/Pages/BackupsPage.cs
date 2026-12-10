@@ -53,7 +53,7 @@ public sealed class BackupsPage : PageBase
         var game = GameAssets.GameDir;
         int icons = GameAssets.Ready && Directory.Exists(GameAssets.CacheDir) ? Directory.GetFiles(GameAssets.CacheDir, "*.png").Length : 0;
         var settings = Ui.Stack(
-            Ui.SettingRow(Loc.T("Sprache", "Language"), Ui.Segmented(new[] { (true, "English"), (false, "Deutsch") }, Loc.En, en => Ui.Post(() => Loc.Set(en))), null, "@globe"),
+            Ui.SettingRow(Loc.T("Sprache", "Language"), Ui.LangMenu(170), null, "@globe"),
             Ui.Divider(4, 4),
             Ui.SettingRow(Loc.T("Valheim-Installation", "Valheim installation"), Ui.Row(Ui.Btn(Loc.T("Wählen…", "Choose…"), () => Ui.Host?.ChooseGameFolder(), "")),
                 game == null ? Loc.T("Nicht gefunden – Symbole werden ersetzt.", "Not found – generic icons are used.") : SavePaths.Display(game) + "   ·   " + icons + Loc.T(" Symbole geladen", " icons loaded"), "@hammer"),
@@ -71,7 +71,7 @@ public sealed class BackupsPage : PageBase
             Tip("@warning", Loc.T("Spiel vorher schließen", "Close the game first"), Loc.T("Valheim schreibt Charakter und Welt regelmäßig neu. Bearbeite nur, wenn das Spiel geschlossen ist.", "Valheim rewrites character and world regularly. Edit only while the game is closed.")),
             Tip("@globe", "Steam Cloud", Loc.T("Steam lädt geänderte Spielstände beim nächsten Spielstart hoch. Bei einer Konflikt-Abfrage die lokale Version wählen.", "Steam uploads changed saves on the next game start. If asked about a conflict, pick the local version.")),
             Tip("@backup", Loc.T("Sicherungen", "Backups"), Loc.T("Jede Speicherung erzeugt eine Kopie unter %LOCALAPPDATA%\\ValheimSaveEditor\\Backups.", "Every save creates a copy under %LOCALAPPDATA%\\ValheimSaveEditor\\Backups.")),
-            Tip("@info", Loc.T("Über", "About"), Loc.T("Valheim Savegame Editor v1.0 – für Valheim 1.0.x. Inoffizielles Fan-Werkzeug, nicht mit Iron Gate verbunden. Spielgrafiken werden nur lokal aus deiner Installation gelesen.", "Valheim Savegame Editor v1.0 – for Valheim 1.0.x. Unofficial fan tool, not affiliated with Iron Gate. Game graphics are only read locally from your installation."))));
+            Tip("@info", Loc.T("Über", "About"), Loc.T("Valheim Savegame Editor v1.1 – für Valheim 1.0.x. Inoffizielles Fan-Werkzeug, nicht mit Iron Gate verbunden. Spielgrafiken werden nur lokal aus deiner Installation gelesen.", "Valheim Savegame Editor v1.1 – for Valheim 1.0.x. Unofficial fan tool, not affiliated with Iron Gate. Game graphics are only read locally from your installation."))));
         return root;
     }
 

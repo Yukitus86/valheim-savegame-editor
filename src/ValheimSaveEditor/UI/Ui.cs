@@ -362,6 +362,14 @@ public static class Ui
         };
     }
 
+    /// <summary>Language drop-down (English / Deutsch / Русский …); switching rebuilds the UI.</summary>
+    public static ComboBox LangMenu(double width = 118)
+    {
+        var cb = Combo(Loc.All.Select(l => (l.Value, l.Name)), Loc.Current, l => Post(() => Loc.Set(l)), width);
+        Tip(cb, Loc.T("Sprache", "Language"));
+        return cb;
+    }
+
     public static ComboBox Combo<T>(IEnumerable<(T Value, string Label)> options, T current, Action<T> set, double width = 200)
     {
         var cb = new ComboBox { Width = width };

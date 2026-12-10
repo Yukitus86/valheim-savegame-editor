@@ -1,5 +1,5 @@
 ############################################################################
-#  STEAM GUIDE – Valheim Save Editor 1.0 (English)
+#  STEAM GUIDE – Valheim Save Editor 1.1 (English)
 #  LIVE: https://steamcommunity.com/sharedfiles/filedetails/?id=3853690903  (posted 2026-12-10, public)
 #  To update: edit that guide – do not create a new one. Images there: previewid 49129837-49129847 = VSE_01-11.
 #  Lines starting with # are notes, do not copy them.
@@ -9,10 +9,10 @@
 ############################################################################
 
 # ===== TITLE =====
-Valheim Save Editor 1.0 – Character, Inventory, Skills, World Map, Bosses, Chests & Portals
+Valheim Save Editor 1.1 – Character, Inventory, Skills, World Map, Bosses, Chests & Portals
 
 # ===== DESCRIPTION =====
-Free save editor for Valheim 1.0 (Windows and Linux / Steam Deck). Edit your viking – inventory, skills, trophies, recipes, the real world map with teleport – and your world: bosses, world modifiers, chest contents, portals, tamed animals. Automatic backups, English and German.
+Free save editor for Valheim 1.0 (Windows and Linux / Steam Deck). Edit your viking – inventory, skills, trophies, recipes, the real world map with teleport – and your world: bosses, world modifiers, chest contents, portals, tamed animals. Automatic backups, English, German and Russian.
 
 # ===== GUIDE ICON =====
 # VSE_00_guide_icon.png
@@ -51,7 +51,7 @@ You do [b]not[/b] need BepInEx or any other mod loader, and nothing is installed
 [list]
 [*]Free (MIT licence)
 [*]Single file – no installation, no .NET needed (Windows 10/11 64-bit, Linux x64 – the Linux build is untested so far)
-[*]English and German interface
+[*]English, German and Russian interface
 [*]No game files included – item icons are read from [b]your own Valheim installation[/b]
 [/list]
 
@@ -84,7 +84,7 @@ Steam\userdata\<your id>\892970\remote\characters  and  worlds   (Steam Cloud)[/
 Click the path in the bottom bar to open the folder. On an empty page, [b]Open file…[/b] lets you pick a .fch or _main.N.fwl2 by hand.
 
 [h2]Language[/h2]
-Click [b]EN[/b] or [b]DE[/b] in the title bar – your choice is remembered.
+Pick [b]English[/b], [b]Deutsch[/b] or [b]Русский[/b] in the language menu in the title bar – your choice is remembered.
 
 [h2]"Windows protected your PC"?[/h2]
 The exe is not code-signed, so SmartScreen may warn you the first time. Click [b]More info → Run anyway[/b].
@@ -273,6 +273,12 @@ The editor only touches the character and world files you edit, makes a backup b
 # SECTION 10 – title:
 Changelog & link
 ############################################################################
+
+[h1]Version 1.1[/h1]
+[list]
+[*]New language: Russian (Русский), incl. item, skill and biome names from the game
+[*]Language switch is now a drop-down menu
+[/list]
 
 [h1]Version 1.0[/h1]
 [list]

@@ -4,7 +4,7 @@
 #   Linux\ValheimSaveEditor                             (Avalonia, self-contained single file, linux-x64)
 #   Linux\ValheimSaveEditor-v<version>-Linux-x64.tar.gz
 # -Edition Windows|Linux builds only that one and leaves the other folder alone.
-param([string]$Version = "1.0", [ValidateSet('All', 'Windows', 'Linux')][string]$Edition = 'All')
+param([string]$Version = "1.1", [ValidateSet('All', 'Windows', 'Linux')][string]$Edition = 'All')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
@@ -32,6 +32,10 @@ if ($Edition -ne 'Windows') {
     $py = if (Get-Command py -ErrorAction SilentlyContinue) { 'py' } else { 'python' }
     $pyArgs = if ($py -eq 'py') { @('-3', '-I') } else { @('-I') }
     & $py @pyArgs -c "import tarfile,sys; t=tarfile.open(sys.argv[1],'w:gz'); ti=t.gettarinfo(sys.argv[2],'ValheimSaveEditor'); ti.mode=0o755; ti.uid=ti.gid=0; ti.uname=ti.gname=''; t.addfile(ti, open(sys.argv[2],'rb')); t.close()" $tgz (Join-Path $lin 'ValheimSaveEditor')
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    # zip for Nexus (no .tar.gz upload there); unix mode 0755 stored in the entry
+    $zip = Join-Path $lin "ValheimSaveEditor-v$Version-Linux-x64.zip"
+    & $py @pyArgs -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED,compresslevel=9); zi=zipfile.ZipInfo('ValheimSaveEditor',(2026,1,1,0,0,0)); zi.external_attr=0o100755<<16; zi.create_system=3; zi.compress_type=zipfile.ZIP_DEFLATED; z.writestr(zi, open(sys.argv[2],'rb').read()); z.close()" $zip (Join-Path $lin 'ValheimSaveEditor')
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 

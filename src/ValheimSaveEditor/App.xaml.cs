@@ -10,7 +10,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnError;
-        Core.Loc.Set(Prefs.Current.Language != "de");
+        Core.Loc.Set(Core.Loc.FromCode(Prefs.Current.Language));
         var w = new MainWindow();
         MainWindow = w;
         w.Show();

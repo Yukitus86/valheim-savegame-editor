@@ -37,8 +37,8 @@ public sealed class GameItem
     [JsonPropertyName("desc_en")] public string DescEn { get; set; }
     [JsonPropertyName("desc_de")] public string DescDe { get; set; }
 
-    [JsonIgnore] public string Name => Loc.En ? En : De;
-    [JsonIgnore] public string Desc => Loc.En ? DescEn : DescDe;
+    [JsonIgnore] public string Name => Loc.G(En, De);
+    [JsonIgnore] public string Desc => Loc.G(DescEn, DescDe);
     [JsonIgnore] public bool IsFood => FoodHealth > 0 || FoodStamina > 0 || FoodEitr > 0;
     [JsonIgnore] public bool Stackable => MaxStack > 1;
     [JsonIgnore] public ItemCat Category => GameDb.CategoryOf(this);
@@ -67,7 +67,7 @@ public sealed class GamePiece
     [JsonPropertyName("tool")] public string Tool { get; set; }
     [JsonPropertyName("s")] public string Station { get; set; }
     [JsonPropertyName("p")] public string Prefab { get; set; }
-    [JsonIgnore] public string Name => Loc.En ? En : De;
+    [JsonIgnore] public string Name => Loc.G(En, De);
 }
 
 public sealed class GameStation
@@ -77,7 +77,7 @@ public sealed class GameStation
     [JsonPropertyName("de")] public string De { get; set; }
     [JsonPropertyName("max")] public int MaxLevel { get; set; }
     [JsonPropertyName("ic")] public string Icon { get; set; }
-    [JsonIgnore] public string Name => Loc.En ? En : De;
+    [JsonIgnore] public string Name => Loc.G(En, De);
 }
 
 public sealed class GameEffect
@@ -89,7 +89,7 @@ public sealed class GameEffect
     [JsonPropertyName("ic")] public string Icon { get; set; }
     [JsonPropertyName("cd")] public float Cooldown { get; set; }
     [JsonPropertyName("ttl")] public float Ttl { get; set; }
-    [JsonIgnore] public string Name => Loc.En ? En : De;
+    [JsonIgnore] public string Name => Loc.G(En, De);
 }
 
 public sealed class GameSkill
@@ -100,8 +100,8 @@ public sealed class GameSkill
     [JsonPropertyName("de")] public string De { get; set; }
     [JsonPropertyName("den")] public string DescEn { get; set; }
     [JsonPropertyName("dde")] public string DescDe { get; set; }
-    [JsonIgnore] public string Name => Loc.En ? En : De;
-    [JsonIgnore] public string Desc => Loc.En ? DescEn : DescDe;
+    [JsonIgnore] public string Name => Loc.G(En, De);
+    [JsonIgnore] public string Desc => Loc.G(DescEn, DescDe);
 }
 
 public sealed class GameLocation
@@ -118,7 +118,7 @@ public sealed class GameEvent
     [JsonPropertyName("n")] public string Id { get; set; }
     [JsonPropertyName("en")] public string En { get; set; }
     [JsonPropertyName("de")] public string De { get; set; }
-    [JsonIgnore] public string Name => Loc.En ? En : De;
+    [JsonIgnore] public string Name => Loc.G(En, De);
 }
 
 public sealed class ModSetting
@@ -159,7 +159,7 @@ public sealed class GamePrefab
     [JsonPropertyName("t")] public string Token { get; set; }
     [JsonPropertyName("en")] public string En { get; set; }
     [JsonPropertyName("de")] public string De { get; set; }
-    [JsonIgnore] public string Name => string.IsNullOrEmpty(Loc.En ? En : De) ? GameDb.Pretty(Prefab.Replace("piece_", "")) : (Loc.En ? En : De);
+    [JsonIgnore] public string Name => string.IsNullOrEmpty(Loc.G(En, De)) ? GameDb.Pretty(Prefab.Replace("piece_", "")) : (Loc.G(En, De));
 }
 
 public sealed class GameData
@@ -235,7 +235,7 @@ public static class GameDb
     {
         if (string.IsNullOrEmpty(token)) return token;
         var key = token.StartsWith('$') ? token[1..] : token;
-        if (D.LocTokens != null && D.LocTokens.TryGetValue(key, out var v) && v.Count >= 2 && !string.IsNullOrEmpty(v[0])) return Loc.En ? v[0] : v[1];
+        if (D.LocTokens != null && D.LocTokens.TryGetValue(key, out var v) && v.Count >= 2 && !string.IsNullOrEmpty(v[0])) return Loc.G(v[0], v[1]);
         var it = ItemByToken(token); if (it != null) return it.Name;
         var pc = PieceByToken(token); if (pc != null) return pc.Name;
         var st = Station(token); if (st != null) return st.Name;
