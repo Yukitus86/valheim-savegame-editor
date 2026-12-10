@@ -1,6 +1,7 @@
 ############################################################################
 #  STEAM GUIDE – Valheim Save Editor 1.0 (English)
-#  NEW guide (Valheim, app 892970) – Steam → Valheim → Community Hub → Guides → Create Guide.
+#  LIVE: https://steamcommunity.com/sharedfiles/filedetails/?id=3853690903  (posted 2026-12-10, public)
+#  To update: edit that guide – do not create a new one. Images there: previewid 49129837-49129847 = VSE_01-11.
 #  Lines starting with # are notes, do not copy them.
 #  [IMAGE: VSE_xx.png] = insert that picture from this folder at this spot
 #  (upload all pictures first under "Add images", then use the image button in each section).
