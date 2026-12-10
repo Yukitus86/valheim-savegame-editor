@@ -1,12 +1,12 @@
 [center][size=6][b][color=#f5a524]Valheim Save Editor 1.0[/color][/b][/size]
 [size=3][color=#9ca3af]Character · Inventory · Skills · Map · Bosses · World modifiers · Chests · Portals · Tamed animals
-Free · Single exe · No mod loader needed · English / Deutsch[/color][/size][/center]
+Free · Windows & Linux / Steam Deck · No mod loader needed · English / Deutsch[/color][/size][/center]
 
 [line]
 
 [size=5][b][color=#fcd34d]✦ What is this?[/color][/b][/size]
 
-A tool for [b]Windows[/b] that edits your [b]Valheim[/b] character and world saves – local and Steam Cloud. It reads the files, lets you change values in a clean dark interface and writes them back exactly the way the game writes them – an unchanged save comes back byte for byte, the character file gets the game's own SHA-512 checksum.
+A tool for [b]Windows and Linux[/b] that edits your [b]Valheim[/b] character and world saves – local and Steam Cloud. It reads the files, lets you change values in a clean dark interface and writes them back exactly the way the game writes them – an unchanged save comes back byte for byte, the character file gets the game's own SHA-512 checksum.
 
 It is a [b]standalone program[/b]. You do [u]not[/u] need BepInEx or any other mod loader, nothing is installed into the game folder and it works with vanilla Valheim. Made for [b]Valheim 1.0.x[/b] (Deep North, new chunked world format).
 
@@ -102,6 +102,19 @@ Backups: [font=Courier New]%LOCALAPPDATA%\ValheimSaveEditor\Backups[/font]
 [b]Old world (.fwl/.db)?[/b] Time and modifiers work; bosses, raids and world objects need the 1.0 format – load the world once in Valheim.
 [b]Dedicated server?[/b] Copy the world folder from the server, edit it, copy it back while the server is stopped.
 [/spoiler]
+
+[line]
+
+[size=5][b][color=#fcd34d]✦ Linux / Steam Deck (untested)[/color][/b][/size]
+
+There is a native Linux build too: [b]ValheimSaveEditor-v1.0-Linux-x64.tar.gz[/b] (Files tab, optional file). Same pages and features, no Wine needed.
+[b][color=#f5a524]I could not test it on a real Linux system yet.[/color][/b] Please write in the Posts tab whether it works for you (distro or Steam Deck) – as soon as someone confirms it, I will mark it as tested.
+
+[list=1]
+[*]Steam Deck: switch to Desktop Mode.
+[*]Extract it, close the game, run [b]./ValheimSaveEditor[/b] ([i]chmod +x ValheimSaveEditor[/i] if needed).
+[*]Saves are found by themselves: native Linux Valheim ([font=Courier New]~/.config/unity3d/IronGate/Valheim[/font]), Proton prefix and Steam Cloud (normal and Flatpak Steam). Otherwise use [i]Open file…[/i].
+[/list]
 
 [line]
 

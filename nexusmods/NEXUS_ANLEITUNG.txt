@@ -11,6 +11,7 @@ images\00_header_1300x372.png         Kopfbild (Header) der Mod-Seite
 images\01_thumbnail_1920x1080.png     Hauptbild / Vorschaubild (als ERSTES hochladen)
 images\02 … 13_*.png                  Screenshots für die Galerie (13 = deutsche Oberfläche)
 ..\release\v1.0\ValheimSaveEditor-v1.0-Windows.zip   Hauptdatei (~54 MB)
+..\release\v1.0\Linux\ValheimSaveEditor-v1.0-Linux-x64.zip   Optional "Valheim Save Editor (Linux - Steam Deck)" (~41 MB, Nexus erlaubt kein .tar.gz)
 
 In den Screenshots ist ein Demo-Spielstand ("Ragnar", Welt "Midgard") zu sehen –
 kein Benutzername, kein Konto-Pfad, keine Steam-ID.
