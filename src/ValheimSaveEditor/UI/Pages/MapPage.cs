@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using VSE.Core;
 
@@ -75,7 +76,7 @@ public sealed class MapPage : PageBase
         if (img != null && ws != null && img.Seed != ws.Seed) img = null;
 
         var view = new MapView(map, img) { Height = 660, Tool = _tool, BrushRadius = _radius };
-        if (_shotZoom) { _shotZoom = false; var home = wd.Home; view.Loaded += (_, _) => view.Dispatcher.BeginInvoke(() => view.CenterOn(new Vec3(home.X + 250, 0, home.Z - 150), 1.05), System.Windows.Threading.DispatcherPriority.Background); }
+        if (_shotZoom) { _shotZoom = false; var home = wd.Home; view.Loaded += (_, _) => Ui.Post(() => view.CenterOn(new Vec3(home.X + 250, 0, home.Z - 150), 1.05)); }
         var pct = Ui.Display("", 22, Ui.R("Accent"));
         void UpdPct() => pct.Text = map.ExploredFraction().ToString("P1", Loc.Cur);
         UpdPct();
@@ -136,7 +137,7 @@ public sealed class MapPage : PageBase
             foreach (var pin in map.Pins.ToList())
             {
                 var name = Ui.TextField(pin.Name, v => { pin.Name = v; s.Changed(); BuildMarkers(); }, 150);
-                name.ToolTip = PinLabel(pin);
+                name.Tip(PinLabel(pin));
                 var row = Ui.Split(Ui.Row(Ui.Icon(PinGlyph(pin.Type), 14, Ui.R("Accent")).M(0, 0, 8, 0), name),
                     Ui.Row(Ui.Ghost("", () => view.CenterOn(pin.Pos, 2.5), "@target", Loc.T("Zentrieren", "Centre")),
                            Ui.Ghost("", () => { map.Pins.Remove(pin); s.Changed(); BuildPins(); BuildMarkers(); }, "", Loc.T("Löschen", "Delete"))), 4);
@@ -209,7 +210,8 @@ public sealed class MapPage : PageBase
             }
             if (found.Count == 0) { s.Toast(Loc.T("Kein anderer Charakter war in dieser Welt.", "No other character visited this world."), true); return; }
             var names = found.Select(f => f.e.Name + (f.e.Cloud ? " (Cloud)" : "")).ToArray();
-            int pick = Dialog.Choice(Application.Current.MainWindow, Loc.T("Karte übernehmen", "Merge map"), Loc.T("Erkundete Bereiche und Markierungen dieses Charakters werden zu deiner Karte hinzugefügt:", "The explored area and pins of this character are added to your map:"), names.Concat(new[] { Loc.T("Abbrechen", "Cancel") }).ToArray());
+            Ui.Choose(Loc.T("Karte übernehmen", "Merge map"), Loc.T("Erkundete Bereiche und Markierungen dieses Charakters werden zu deiner Karte hinzugefügt:", "The explored area and pins of this character are added to your map:"), names.Concat(new[] { Loc.T("Abbrechen", "Cancel") }).ToArray(), pick =>
+            {
             if (pick < 0 || pick >= found.Count) return;
             var src = found[pick].m;
             if (src.TexSize != map.TexSize) { s.Toast(Loc.T("Kartengröße passt nicht.", "Map size does not match."), true); return; }
@@ -218,6 +220,7 @@ public sealed class MapPage : PageBase
             foreach (var p in src.Pins)
                 if (!map.Pins.Any(q => Math.Abs(q.Pos.X - p.Pos.X) < 3 && Math.Abs(q.Pos.Z - p.Pos.Z) < 3)) { map.Pins.Add(new Pin { Name = p.Name, Pos = p.Pos, Type = p.Type, Checked = p.Checked }); pins++; }
             s.Changed(); done(); s.Toast(Loc.T("Karte übernommen, +", "Map merged, +") + pins + Loc.T(" Markierungen", " pins"));
+            });
         }, "@layers").M(0, 8, 0, 0).HA(HorizontalAlignment.Left);
     }
 

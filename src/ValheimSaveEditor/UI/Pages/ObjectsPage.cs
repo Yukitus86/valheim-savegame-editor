@@ -72,7 +72,7 @@ public sealed class ObjectsPage : PageBase
     private static void Containers(Session s, StackPanel root, List<Zdo> list)
     {
         var search = Ui.TextField(_search, v => { _search = v.Trim(); s.Refresh(); }, 260);
-        search.ToolTip = Loc.T("Enter drücken", "Press Enter");
+        search.Tip(Loc.T("Enter drücken", "Press Enter"));
         root.Children.Add(Ui.Section(Loc.T("Behälter", "Containers"), Loc.T("Truhen, Fässer, Schatzkisten und Laderaum von Schiffen. „Bearbeiten“ öffnet den Inhalt.", "Chests, barrels, treasure chests and ship cargo. “Edit” opens the contents."),
             Ui.Row(Ui.Mute(Loc.T("Gegenstand suchen  ", "Find item  "), 11.5), search)));
         root.Children.Add(Ui.Segmented(new[] { (0, Loc.T("Alle", "All")), (1, Loc.T("Selbst gebaut", "Built by players")), (2, Loc.T("Schätze & Beute", "Treasure & loot")), (3, Loc.T("Nicht leer", "Not empty")) }, _chestFilter, v => { _chestFilter = v; s.Refresh(); }).M(0, 0, 0, 12));
@@ -93,7 +93,7 @@ public sealed class ObjectsPage : PageBase
             var piece = GameDb.D.Pieces.FirstOrDefault(p => p.Prefab == z.PrefabName);
             var icon = piece != null ? Widgets.SpriteIcon(piece.Icon, 42, "@box") : Ui.Icon(IsBuilt(z) ? "@box" : "@star", 18, Ui.R("Accent"));
             var thumbs = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-            foreach (var it in inv.Take(10)) { var t = Widgets.ItemIcon(it.Info, 30); t.ToolTip = (it.Info?.Name ?? it.Prefab) + " ×" + it.Stack; thumbs.Children.Add(new Border { Child = t, Margin = new Thickness(0, 0, 3, 3) }); }
+            foreach (var it in inv.Take(10)) { var t = Widgets.ItemIcon(it.Info, 30); t.Tip((it.Info?.Name ?? it.Prefab) + " ×" + it.Stack); thumbs.Children.Add(new Border { Child = t, Margin = new Thickness(0, 0, 3, 3) }); }
             if (inv.Count > 10) thumbs.Children.Add(Ui.Mute($"+{inv.Count - 10}", 11).M(4, 6, 0, 0));
             var zz = z; var invv = inv;
             var body = new StackPanel();

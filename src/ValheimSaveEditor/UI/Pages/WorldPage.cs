@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using VSE.Core;
 
@@ -51,7 +50,7 @@ public sealed class WorldPage : PageBase
 
         // ---------- header ----------
         var seed = Ui.Text(w.SeedName, 15, Ui.R("Neon"), FontWeights.SemiBold); seed.FontFamily = Ui.Mono;
-        var copy = Ui.Ghost("", () => { try { Clipboard.SetText(w.SeedName); s.Toast(Loc.T("Seed kopiert", "Seed copied")); } catch { } }, "", Loc.T("Kopieren", "Copy"));
+        var copy = Ui.Ghost("", () => { Ui.CopyText(w.SeedName); s.Toast(Loc.T("Seed kopiert", "Seed copied")); }, "", Loc.T("Kopieren", "Copy"));
         var head = Ui.Split(Ui.Stack(Ui.Mute(Loc.T("WELT", "WORLD"), 11), Ui.Display(w.DisplayName, 34, Ui.R("Accent")).M(0, 2, 0, 4),
                 Ui.Row(Ui.Mute("SEED  ", 11), seed, copy, Ui.Mute("     UID " + w.Uid, 11)),
                 Ui.Row(Ui.Chip(w.Cloud ? "Steam Cloud" : Loc.T("Lokal", "Local"), w.Cloud ? Ui.InfoC : Ui.LeafC, "@globe").M(0, 0, 8, 0),
@@ -99,14 +98,14 @@ public sealed class WorldPage : PageBase
                 var state = Ui.Text(on ? Loc.T("✓ BESIEGT", "✓ DEFEATED") : Loc.T("OFFEN", "OPEN"), 10.5, on ? Ui.B(Ui.LeafC) : Ui.R("TextMute"), FontWeights.SemiBold).HA(HorizontalAlignment.Center);
                 var tile = new Border
                 {
-                    Width = 140, Padding = new Thickness(10, 14, 10, 12), Margin = new Thickness(0, 0, 12, 12), CornerRadius = new CornerRadius(10), Cursor = Cursors.Hand,
+                    Width = 140, Padding = new Thickness(10, 14, 10, 12), Margin = new Thickness(0, 0, 12, 12), CornerRadius = new CornerRadius(10),
                     Child = Ui.Stack(icon.HA(HorizontalAlignment.Center), label.M(0, 8, 0, 2), state),
-                    Background = on ? new RadialGradientBrush(Color.FromArgb(80, 242, 162, 58), Color.FromArgb(12, 242, 162, 58)) : Ui.B(Ui.Hex("#0C121B")),
+                    Background = on ? Ui.Radial(Color.FromArgb(80, 242, 162, 58), Color.FromArgb(12, 242, 162, 58)) : Ui.B(Ui.Hex("#0C121B")),
                     BorderBrush = on ? Ui.R("Accent") : Ui.B(Ui.Hex("#1C2A3E")), BorderThickness = new Thickness(on ? 1.5 : 1),
                 };
                 icon.Opacity = on ? 1 : 0.35;
                 var key = b.Key;
-                tile.MouseLeftButtonUp += (_, _) => { w.SetKey(key, !w.HasKey(key)); s.WorldChanged(); s.Refresh(); };
+                tile.Hand(); Ui.OnClick(tile, () => { w.SetKey(key, !w.HasKey(key)); s.WorldChanged(); s.Refresh(); });
                 bossPanel.Children.Add(tile);
             }
             root.Children.Add(bossPanel);
@@ -152,7 +151,7 @@ public sealed class WorldPage : PageBase
                 s.WorldChanged(); s.Refresh(); s.Toast(Loc.T("Voreinstellung übernommen", "Preset applied"));
             }, "@layers");
             var ptip = pr.Preset switch { 3 => "$menu_modifier_casual_tooltip", 4 => "$menu_modifier_easy_tooltip", 5 => "$menu_modifier_hard_tooltip", 6 => "$menu_modifier_hardcore_tooltip", 7 => "$menu_modifier_immersive_tooltip", 8 => "$menu_modifier_hammer_tooltip", _ => "$menu_modifier_normal_tooltip" };
-            b.ToolTip = Fix(GameDb.Text(ptip)) + "\n\n" + (keys.Count == 0 ? Loc.T("Alle Werte Standard", "All defaults") : string.Join("\n", keys));
+            b.Tip(Fix(GameDb.Text(ptip)) + "\n\n" + (keys.Count == 0 ? Loc.T("Alle Werte Standard", "All defaults") : string.Join("\n", keys)));
             presetRow.Children.Add(b.M(0, 0, 8, 8));
         }
         var modStack = new StackPanel();
@@ -187,7 +186,7 @@ public sealed class WorldPage : PageBase
             if (t.Key == "playerevents") label = Fix(GameDb.Text("$menu_playerbasedevents"));
             if (t.Key == "fire") label = Fix(GameDb.Text("$menu_firehazards"));
             var cb = Ui.Toggle(label, w.ModValue(t.Key) != null, v => { w.SetMod(t.Key, v ? "" : null); s.WorldChanged(); });
-            cb.ToolTip = Fix(GameDb.Text(t.Tip));
+            cb.Tip(Fix(GameDb.Text(t.Tip)));
             toggles.Children.Add(cb.M(0, 0, 28, 12));
         }
         modStack.Children.Add(toggles);
@@ -251,8 +250,8 @@ public sealed class WorldPage : PageBase
                 Background = Ui.B(Ui.Hex("#111A27")), BorderBrush = Ui.B(Ui.Hex("#22324A")), BorderThickness = new Thickness(1) });
         }
         var add = new TextBox { Width = 200 };
-        void Add() { var v = add.Text.Trim().ToLowerInvariant(); if (v.Length > 0 && !list.Contains(v)) { list.Add(v); s.WorldChanged(); s.Refresh(); } }
-        add.KeyDown += (_, e) => { if (e.Key == Key.Enter) Add(); };
+        void Add() { var v = (add.Text ?? "").Trim().ToLowerInvariant(); if (v.Length > 0 && !list.Contains(v)) { list.Add(v); s.WorldChanged(); s.Refresh(); } }
+        Ui.OnEnter(add, Add);
         return Ui.Card(Ui.Stack(Ui.Text(title.ToUpper(Loc.Cur), 11, Ui.R("TextMute"), FontWeights.SemiBold).M(0, 0, 0, 10), wrap,
             Ui.Row(add.M(0, 0, 8, 0), Ui.Btn(Loc.T("Hinzufügen", "Add"), Add, "")).M(0, 6, 0, 0)));
     }

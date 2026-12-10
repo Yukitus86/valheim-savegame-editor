@@ -12,6 +12,13 @@ public static class Dialog
     public static bool Ask(Window owner, string title, string message, string confirm)
         => Choice(owner, title, message, confirm, Loc.T("Abbrechen", "Cancel")) == 0;
 
+    /// <summary>Item browser; runs done with the picked item (Max = Shift held).</summary>
+    public static void PickItem(string title, Func<GameItem, bool> filter, Action<(GameItem Item, bool Max)> done)
+    {
+        var r = PickItem(Application.Current.MainWindow, title, filter);
+        if (r != null) done(r.Value);
+    }
+
     /// <summary>Modal item browser. Returns the picked item (and whether Shift was held) or null.</summary>
     public static (GameItem Item, bool Max)? PickItem(Window owner, string title, Func<GameItem, bool> filter = null)
     {

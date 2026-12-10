@@ -63,12 +63,12 @@ public sealed class SkillsPage : PageBase
         var icon = new Border
         {
             Width = 52, Height = 52, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 14, 0),
-            Background = new RadialGradientBrush(Color.FromArgb(70, col.R, col.G, col.B), Color.FromArgb(10, col.R, col.G, col.B)),
+            Background = Ui.Radial(Color.FromArgb(70, col.R, col.G, col.B), Color.FromArgb(10, col.R, col.G, col.B)),
             BorderBrush = Ui.B(col, 120), BorderThickness = new Thickness(1),
             Child = Widgets.SpriteIcon(sprite, 46, vec, Ui.B(col)),
         };
         var big = Ui.Display(((int)lvl).ToString(), 30, Ui.B(col));
-        var bar = Ui.Bar(lvl, 100, new LinearGradientBrush(Color.FromArgb(255, (byte)Math.Min(255, col.R + 30), (byte)Math.Min(255, col.G + 30), (byte)Math.Min(255, col.B + 30)), col, 0), 7);
+        var bar = Ui.Bar(lvl, 100, Ui.Grad(Color.FromArgb(255, (byte)Math.Min(255, col.R + 30), (byte)Math.Min(255, col.G + 30), (byte)Math.Min(255, col.B + 30)), col, 0), 7);
         var slider = Ui.SliderRow(lvl, 0, 100, v =>
         {
             var x = p.GetSkill(info.Id, true); x.Level = (float)v; x.Accumulator = 0;

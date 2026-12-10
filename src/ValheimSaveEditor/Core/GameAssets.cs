@@ -38,7 +38,7 @@ public static class GameAssets
                 foreach (Match m in Regex.Matches(File.ReadAllText(vdf), "\"path\"\\s+\"([^\"]+)\""))
                     candidates.Add(Path.Combine(m.Groups[1].Value.Replace(@"\\", @"\"), "steamapps", "common", "Valheim"));
         }
-        candidates.Add(@"C:\Program Files (x86)\Steam\steamapps\common\Valheim");
+        if (OperatingSystem.IsWindows()) candidates.Add(@"C:\Program Files (x86)\Steam\steamapps\common\Valheim");
         return candidates.FirstOrDefault(Ok);
     }
 

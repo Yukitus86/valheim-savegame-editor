@@ -4,11 +4,12 @@
 
 # ⚔️ Valheim – Savegame Editor
 
-**Release 1.0 · Windows · English & Deutsch · for Valheim 1.0.x**
+**Release 1.0 · Windows & Linux / Steam Deck · English & Deutsch · for Valheim 1.0.x**
 
 [![release](https://img.shields.io/github/v/release/Yukitus86/valheim-savegame-editor?label=release&color=0078D6)](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/Yukitus86/valheim-savegame-editor/total?label=downloads&color=4c1)](https://github.com/Yukitus86/valheim-savegame-editor/releases)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-0078D6)
+![Linux x64](https://img.shields.io/badge/Linux-x64-FCC624)
 [![license](https://img.shields.io/github/license/Yukitus86/valheim-savegame-editor?label=license&color=4c1)](LICENSE)
 
 Edit your viking and your world – character, inventory, skills, trophies, recipes, the **real world map**,
@@ -67,13 +68,35 @@ Go to **[Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases
 | System | File | Size |
 |---|---|---|
 | **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.0-Windows.zip` (contains one `.exe`) | ~54 MB |
+| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.0-Linux-x64.tar.gz` | ~41 MB |
 
 Nothing else needs to be installed – .NET is included in the single file.
+
+### Windows
 
 1. Download the `.zip` and extract it anywhere (e.g. your Desktop).
 2. Double-click **`ValheimSaveEditor.exe`**.
 3. If Windows SmartScreen shows *“Windows protected your PC”*: click **More info → Run anyway**
    (the file is not code-signed – that is normal for free fan tools).
+
+### Linux / Steam Deck
+
+> [!WARNING]
+> The Linux build is the same editor rebuilt with Avalonia. It was tested by running that build on Windows –
+> **it has not been run on a real Linux PC or Steam Deck yet.** The automatic backups protect your saves; please
+> report whether it works.
+
+1. Steam Deck: switch to **Desktop Mode** (Power button → *Switch to Desktop*).
+2. Download `ValheimSaveEditor-v1.0-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
+   ```bash
+   tar -xzf ValheimSaveEditor-v1.0-Linux-x64.tar.gz
+   ./ValheimSaveEditor
+   ```
+3. If it doesn't start by double-click: right-click the file → *Properties → Permissions →* tick *Is executable*
+   (or `chmod +x ValheimSaveEditor`).
+
+The editor finds the saves of the **native Linux game** (`~/.config/unity3d/IronGate/Valheim`) and, if you play it through
+Proton, inside the Proton prefix (`steamapps/compatdata/892970/…`) – plus Steam Cloud folders for normal and Flatpak Steam.
 
 ---
 
@@ -155,7 +178,7 @@ Everything that is stored in the world's chunk files:
 ![Backups](docs/screenshots/backups.jpg)
 
 - **Save** (or **Ctrl+S**) first makes a backup, then writes your changes.
-- Backups live in `%LOCALAPPDATA%\ValheimSaveEditor\Backups` – **never** inside the Steam Cloud folder.
+- Backups live in `%LOCALAPPDATA%\ValheimSaveEditor\Backups` (Linux: `~/.local/share/ValheimSaveEditor/Backups`) – **never** inside the Steam Cloud folder.
 - **Backups & settings → Restore** brings any backup back (the current state is backed up first).
 - Character: written exactly like the game (length, data, SHA-512). World: only the meta file, `db2` and the chunk files you changed are rewritten.
 
@@ -175,7 +198,8 @@ and select the `Valheim` folder (the one containing `valheim_Data`). Everything 
 
 Saves are searched in:
 
-- **Local:** `%USERPROFILE%\AppData\LocalLow\IronGate\Valheim\characters_local` and `worlds_local`
+- **Local (Windows):** `%USERPROFILE%\AppData\LocalLow\IronGate\Valheim\characters_local` and `worlds_local`
+- **Local (Linux):** `~/.config/unity3d/IronGate/Valheim/characters_local` and `worlds_local` (Proton: `steamapps/compatdata/892970/pfx/drive_c/users/steamuser/AppData/LocalLow/IronGate/Valheim`)
 - **Steam Cloud:** `%STEAM%\userdata\<id>\892970\remote\characters` and `worlds`
 
 Use *Open file…* on the empty page to pick a `.fch` or `_main.N.fwl2` by hand.
@@ -219,10 +243,12 @@ Load the world once in the game – pins, positions and the fog brush work witho
 Requires the .NET 10 SDK.
 
 ```powershell
-.\publish.ps1 -Version 1.0
+.\publish.ps1 -Version 1.0                  # both editions
+.\publish.ps1 -Version 1.0 -Edition Linux   # only one
 ```
 
-Creates `release\v1.0\ValheimSaveEditor.exe` and the zip.
+Creates `release\v1.0\Windows\` (WPF single-file `.exe` + zip) and `release\v1.0\Linux\` (Avalonia single-file binary + `.tar.gz`).
+`src/ValheimSaveEditor.Linux` shares the save code, game data and all pages with the Windows project.
 The embedded game database (item names in English/German, stacks, recipes, pieces, stations, world-modifier presets…) is generated from an
 installed Valheim with `tools\gen_gamedata.py`, `gen_extra.py`, `gen_custom.py`, `gen_zdo.py` (Python + UnityPy) and packed with `tools\pack.ps1`.
 
@@ -230,12 +256,13 @@ installed Valheim with `tools\gen_gamedata.py`, `gen_extra.py`, `gen_custom.py`,
 
 ## 🇩🇪 Kurzanleitung (Deutsch)
 
-1. **Herunterladen:** Unter [Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest) die `.zip` laden und entpacken.
+1. **Herunterladen:** Unter [Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest) die `.zip` (Windows) bzw. `.tar.gz` (Linux / Steam Deck, Desktop-Modus) laden und entpacken.
 2. **Valheim schließen**, dann `ValheimSaveEditor.exe` starten (SmartScreen: *Weitere Informationen → Trotzdem ausführen*).
 3. Oben rechts **EN | DE** auf **DE** stellen – der Editor merkt sich die Sprache.
 4. Oben Charakter und Welt wählen (lokal oder Steam Cloud), bearbeiten, mit **Speichern** (Strg+S) sichern – vorher wird automatisch ein Backup angelegt.
 5. **Steam Cloud:** Fragt Steam nach einem Konflikt, die **lokalen** Dateien wählen.
 6. **Rückgängig:** *Backups & Einstellungen → Wiederherstellen*.
+7. **Linux / Steam Deck:** gleiche Bedienung; die Linux-Version wurde bisher nur unter Windows getestet – Rückmeldungen willkommen.
 
 ![Deutsche Oberfläche](docs/screenshots/overview-de.jpg)
 

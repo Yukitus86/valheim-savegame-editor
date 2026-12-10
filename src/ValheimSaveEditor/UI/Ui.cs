@@ -509,6 +509,57 @@ public static class Ui
         return cb;
     }
 
+    public static void OnHover(UIElement e, Action enter, Action leave) { e.MouseEnter += (_, _) => enter(); e.MouseLeave += (_, _) => leave(); }
+    /// <summary>Left click that reports whether Shift was held.</summary>
+    public static void OnClickShift(UIElement e, Action<bool> a) => e.MouseLeftButtonUp += (_, ev) => { a(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)); ev.Handled = true; };
+    public static void OnEnter(Control c, Action a) => c.KeyDown += (_, e) => { if (e.Key == Key.Enter) a(); };
+    /// <summary>Soft outer glow (drop shadow without offset).</summary>
+    public static T Glow<T>(this T e, Color c, double blur, double opacity = 1) where T : UIElement
+    { e.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = blur, ShadowDepth = 0, Color = c, Opacity = opacity }; return e; }
+
+    private const string DragFormat = "vse-drag";
+    /// <summary>Start an in-app drag after a small mouse move; payload() returns null when nothing can be dragged.</summary>
+    public static void DragSource(FrameworkElement e, Func<object> payload)
+    {
+        Point down = default; bool armed = false;
+        e.PreviewMouseLeftButtonDown += (_, ev) => { down = ev.GetPosition(e); armed = true; };
+        e.MouseLeftButtonUp += (_, _) => armed = false;
+        e.MouseMove += (_, ev) =>
+        {
+            if (!armed || ev.LeftButton != MouseButtonState.Pressed) return;
+            var p = ev.GetPosition(e);
+            if (Math.Abs(p.X - down.X) + Math.Abs(p.Y - down.Y) < 6) return;
+            armed = false;
+            var data = payload(); if (data == null) return;
+            DragDrop.DoDragDrop(e, new DataObject(DragFormat, data), DragDropEffects.Move);
+        };
+    }
+    public static void DropTarget(FrameworkElement e, Action<object> drop)
+    {
+        e.AllowDrop = true;
+        e.DragOver += (_, ev) => { ev.Effects = ev.Data.GetDataPresent(DragFormat) ? DragDropEffects.Move : DragDropEffects.None; ev.Handled = true; };
+        e.Drop += (_, ev) => { if (ev.Data.GetData(DragFormat) is { } d) drop(d); };
+    }
+
+    /// <summary>Native save dialog; pattern like "*.fch".</summary>
+    public static void SaveFile(string suggested, string label, string pattern, Action<string> done)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog { FileName = suggested, Filter = $"{label} ({pattern})|{pattern}" };
+        if (dlg.ShowDialog() == true) done(dlg.FileName);
+    }
+    public static void OpenFile(string label, string pattern, Action<string> done)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = $"{label} ({pattern})|{pattern}" };
+        if (dlg.ShowDialog() == true) done(dlg.FileName);
+    }
+    /// <summary>Button dialog; index of the clicked button (0 = primary) or -1.</summary>
+    public static void Choose(string title, string text, string[] buttons, Action<int> done) => done(Dialog.Choice(Application.Current.MainWindow, title, text, buttons));
+    public static void CopyText(string t) { try { Clipboard.SetText(t); } catch { } }
+    /// <summary>Open a folder in the file manager.</summary>
+    public static void OpenPath(string path) { try { System.Diagnostics.Process.Start("explorer.exe", path); } catch { } }
+    /// <summary>Move a folder to the recycle bin.</summary>
+    public static void Trash(string dir) => Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(dir, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+
     /// <summary>Yes/no question; runs onYes when confirmed.</summary>
     public static void Confirm(string title, string text, string yes, Action onYes)
     {

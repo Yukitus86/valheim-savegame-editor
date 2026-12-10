@@ -38,28 +38,20 @@ public sealed class ItemGrid : StackPanel
                 int cx = x, cy = y;
                 var it = _items.FirstOrDefault(i => i.X == cx && i.Y == cy);
                 var b = Widgets.Slot(it, Slot, _sel == (cx, cy));
-                b.Cursor = Cursors.Hand; b.AllowDrop = true;
-                if (it != null) b.ToolTip = Widgets.ItemTooltip(it.Info) ?? it.Prefab;
-                Point down = default;
-                b.PreviewMouseLeftButtonDown += (_, e) => down = e.GetPosition(b);
-                b.MouseLeftButtonUp += (_, _) => { _sel = (cx, cy); Rebuild(); };
-                b.MouseMove += (_, e) =>
+                b.Hand();
+                if (it != null) b.Tip(Widgets.ItemTooltip(it.Info) ?? it.Prefab);
+                Ui.OnClick(b, () => { _sel = (cx, cy); Rebuild(); });
+                Ui.DragSource(b, () => it == null ? null : (object)(cx, cy));
+                Ui.DropTarget(b, data =>
                 {
-                    if (it == null || e.LeftButton != MouseButtonState.Pressed) return;
-                    var p = e.GetPosition(b);
-                    if (Math.Abs(p.X - down.X) + Math.Abs(p.Y - down.Y) < 6) return;
-                    DragDrop.DoDragDrop(b, new DataObject("vse-cslot", (cx, cy)), DragDropEffects.Move);
-                };
-                b.Drop += (_, e) =>
-                {
-                    if (e.Data.GetData("vse-cslot") is not ValueTuple<int, int> from) return;
+                    if (data is not ValueTuple<int, int> from) return;
                     var a = _items.FirstOrDefault(i => i.X == from.Item1 && i.Y == from.Item2);
                     var t = _items.FirstOrDefault(i => i.X == cx && i.Y == cy);
                     if (a == null || a == t) return;
                     if (t != null) { t.X = from.Item1; t.Y = from.Item2; }
                     a.X = cx; a.Y = cy; _sel = (cx, cy);
                     Changed();
-                };
+                });
                 g.Children.Add(b);
             }
         _grid.Content = g;
@@ -71,15 +63,13 @@ public sealed class ItemGrid : StackPanel
         if (_sel.x < 0) return Ui.Mute(Loc.T("Platz anklicken zum Bearbeiten · ziehen zum Verschieben", "Click a slot to edit · drag to move"), 11.5).M(2, 8, 0, 0);
         var it = _items.FirstOrDefault(i => i.X == _sel.x && i.Y == _sel.y);
         if (it == null)
-            return Ui.Row(Ui.Accent(Loc.T("Gegenstand hinzufügen…", "Add item…"), () =>
+            return Ui.Row(Ui.Accent(Loc.T("Gegenstand hinzufügen…", "Add item…"), () => Dialog.PickItem(Loc.T("Gegenstand wählen", "Choose an item"), null, r =>
             {
-                var r = Dialog.PickItem(Application.Current.MainWindow, Loc.T("Gegenstand wählen", "Choose an item"));
-                if (r == null) return;
-                var gi = r.Value.Item;
-                var n = new Item { Hash = gi.Hash, Stack = r.Value.Max ? gi.MaxStack : 1, X = _sel.x, Y = _sel.y, PickedUp = true };
+                var gi = r.Item;
+                var n = new Item { Hash = gi.Hash, Stack = r.Max ? gi.MaxStack : 1, X = _sel.x, Y = _sel.y, PickedUp = true };
                 n.Durability = gi.DurabilityAt(1);
                 _items.Add(n); Changed();
-            }, "")).M(0, 10, 0, 0);
+            }), "")).M(0, 10, 0, 0);
         var info = it.Info;
         var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
         row.Children.Add(Ui.Row(Widgets.ItemIcon(info, 34).M(0, 0, 8, 0), Ui.Text(info?.Name ?? it.Prefab, 13.5, null, FontWeights.SemiBold)).M(0, 0, 16, 6));

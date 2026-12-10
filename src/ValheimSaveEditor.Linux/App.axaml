@@ -1,0 +1,173 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="VSE.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="#F2A23A" AltHigh="#06080D" AltLow="#0A0E15" AltMedium="#0A0E15" AltMediumHigh="#0E131C" AltMediumLow="#0A0E15"
+                               BaseHigh="#EEF0F6" BaseLow="#1E2B3D" BaseMedium="#9AA8BE" BaseMediumHigh="#C8D0DE" BaseMediumLow="#5D6A80"
+                               ChromeAltLow="#C8D0DE" ChromeBlackHigh="#000000" ChromeBlackLow="#C8D0DE" ChromeBlackMedium="#000000" ChromeBlackMediumLow="#000000"
+                               ChromeDisabledHigh="#1E2B3D" ChromeDisabledLow="#5D6A80" ChromeGray="#5D6A80" ChromeHigh="#2A3A52" ChromeLow="#0E131C"
+                               ChromeMedium="#141B27" ChromeMediumLow="#0E131C" ChromeWhite="#FFFFFF" ListLow="#141B27" ListMedium="#1E2B3D"
+                               RegionColor="#06080D" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <mi:MaterialIconStyles />
+
+    <Style Selector="Window">
+      <Setter Property="Background" Value="#06080D" />
+      <Setter Property="Foreground" Value="#EEF0F6" />
+    </Style>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="#EEF0F6" />
+    </Style>
+
+    <!-- buttons -->
+    <Style Selector="Button">
+      <Setter Property="Background" Value="#141B27" />
+      <Setter Property="BorderBrush" Value="#1E2B3D" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="#EEF0F6" />
+      <Setter Property="Padding" Value="14,7" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#1B2536" />
+      <Setter Property="BorderBrush" Value="#33507A" />
+      <Setter Property="Foreground" Value="#EEF0F6" />
+    </Style>
+    <Style Selector="Button.accent">
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Color="#FFD27A" Offset="0" />
+          <GradientStop Color="#E07A26" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="#1A0E05" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#FFA35C" />
+      <Setter Property="Foreground" Value="#1A0E05" />
+    </Style>
+    <Style Selector="Button.ghost">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="#9AA8BE" />
+    </Style>
+    <Style Selector="Button.chrome">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Width" Value="46" />
+      <Setter Property="Height" Value="48" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="#9AA8BE" />
+    </Style>
+    <Style Selector="Button.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#E81123" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <!-- segmented control -->
+    <Style Selector="RadioButton.seg">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="b" CornerRadius="6" Background="Transparent" Padding="10,5" Margin="2" Cursor="Hand">
+            <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="Foreground" Value="#9AA8BE" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="RadioButton.seg:pointerover /template/ Border#b">
+      <Setter Property="Background" Value="#1A2333" />
+    </Style>
+    <Style Selector="RadioButton.seg:checked /template/ Border#b">
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Color="#FFD27A" Offset="0" />
+          <GradientStop Color="#E07A26" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.seg:checked">
+      <Setter Property="Foreground" Value="#1A0E05" />
+    </Style>
+
+    <!-- navigation -->
+    <Style Selector="RadioButton.nav">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Margin="10,2" Cursor="Hand">
+            <Border Name="bg" CornerRadius="3" Background="Transparent" />
+            <Border Name="sel" CornerRadius="3" Opacity="0" BorderThickness="1">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                  <GradientStop Color="#40F2A23A" Offset="0" />
+                  <GradientStop Color="#08F2A23A" Offset="1" />
+                </LinearGradientBrush>
+              </Border.Background>
+              <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                  <GradientStop Color="#70F2A23A" Offset="0" />
+                  <GradientStop Color="#00F2A23A" Offset="1" />
+                </LinearGradientBrush>
+              </Border.BorderBrush>
+            </Border>
+            <Border Name="bar" Width="3" HorizontalAlignment="Left" Margin="0,6" Background="#F2A23A" Opacity="0" />
+            <ContentPresenter Content="{TemplateBinding Content}" Margin="14,9,10,9" />
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="Foreground" Value="#9AA8BE" />
+    </Style>
+    <Style Selector="RadioButton.nav:pointerover /template/ Border#bg">
+      <Setter Property="Background" Value="#121A27" />
+    </Style>
+    <Style Selector="RadioButton.nav:checked /template/ Border#sel">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="RadioButton.nav:checked /template/ Border#bar">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="RadioButton.nav:checked">
+      <Setter Property="Foreground" Value="#EEF0F6" />
+    </Style>
+
+    <!-- inputs -->
+    <Style Selector="TextBox">
+      <Setter Property="Background" Value="#080C13" />
+      <Setter Property="BorderBrush" Value="#1E2B3D" />
+      <Setter Property="Foreground" Value="#EEF0F6" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="MinHeight" Value="32" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="Background" Value="#080C13" />
+      <Setter Property="BorderBrush" Value="#1E2B3D" />
+      <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="ProgressBar">
+      <Setter Property="Background" Value="#1A2333" />
+      <Setter Property="Foreground" Value="#F2A23A" />
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector="ToolTip">
+      <Setter Property="Background" Value="#121B29" />
+      <Setter Property="BorderBrush" Value="#2A3A52" />
+      <Setter Property="Foreground" Value="#EEF0F6" />
+    </Style>
+    <Style Selector="ScrollBar">
+      <Setter Property="AllowAutoHide" Value="True" />
+    </Style>
+  </Application.Styles>
+</Application>

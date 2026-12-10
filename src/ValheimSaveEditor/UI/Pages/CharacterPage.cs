@@ -4,7 +4,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using VSE.Core;
-using Path = System.IO.Path;
+using Path = System.Windows.Shapes.Path;
+using IOPath = System.IO.Path;
 
 namespace VSE.UI.Pages;
 
@@ -26,11 +27,11 @@ public sealed class CharacterPage : PageBase
             preview.Children.Clear();
             var skin = ToColor(p.SkinColor); var hair = ToColor(p.HairColor);
             // stylised viking bust: shoulders, head, hair, beard, helmet rim
-            preview.Children.Add(new Ellipse { Width = 140, Height = 70, Fill = new RadialGradientBrush(Ui.Hex("#2B3A52"), Ui.Hex("#141E2C")), VerticalAlignment = VerticalAlignment.Bottom });
-            preview.Children.Add(new Ellipse { Width = 70, Height = 84, Fill = new RadialGradientBrush(Lighten(skin, 0.15), skin), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 22, 0, 0) });
-            preview.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse("M40,40 C40,8 110,8 110,40 L110,52 C100,36 50,36 40,52 Z"), Fill = Ui.B(hair), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 0) });
+            preview.Children.Add(new Ellipse { Width = 140, Height = 70, Fill = Ui.Radial(Ui.Hex("#2B3A52"), Ui.Hex("#141E2C")), VerticalAlignment = VerticalAlignment.Bottom });
+            preview.Children.Add(new Ellipse { Width = 70, Height = 84, Fill = Ui.Radial(Lighten(skin, 0.15), skin), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 22, 0, 0) });
+            preview.Children.Add(new Path { Data = Geometry.Parse("M40,40 C40,8 110,8 110,40 L110,52 C100,36 50,36 40,52 Z"), Fill = Ui.B(hair), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 0) });
             if (!p.Beard.Equals("BeardNone", StringComparison.OrdinalIgnoreCase))
-                preview.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse("M48,78 C52,128 98,128 102,78 C92,92 58,92 48,78 Z"), Fill = Ui.B(hair), HorizontalAlignment = HorizontalAlignment.Left });
+                preview.Children.Add(new Path { Data = Geometry.Parse("M48,78 C52,128 98,128 102,78 C92,92 58,92 48,78 Z"), Fill = Ui.B(hair), HorizontalAlignment = HorizontalAlignment.Left });
             preview.Children.Add(new Ellipse { Width = 7, Height = 5, Fill = Ui.B(Ui.Hex("#1A2230")), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(60, 62, 0, 0) });
             preview.Children.Add(new Ellipse { Width = 7, Height = 5, Fill = Ui.B(Ui.Hex("#1A2230")), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(83, 62, 0, 0) });
         }
@@ -60,7 +61,7 @@ public sealed class CharacterPage : PageBase
             ColorEditor(Loc.T("Haarfarbe", "Hair colour"), p.HairColor, HairPresets, v => { p.HairColor = v; s.Changed(); DrawPreview(); }).M(0, 14, 0, 0));
 
         var identCard = Ui.Card(Ui.Columns((Ui.Stack(Ui.Display(Loc.T("IDENTITÄT", "IDENTITY"), 15).M(0, 0, 0, 14), ident), 1),
-                                           (Ui.Stack(new Border { Child = preview, CornerRadius = new CornerRadius(90), Padding = new Thickness(8), Background = new RadialGradientBrush(Ui.Hex("#1B2940"), Ui.Hex("#0A0F17")), BorderBrush = Ui.B(Ui.AccentC, 90), BorderThickness = new Thickness(1) }, Ui.Mute(Loc.T("Vorschau (vereinfacht)", "Preview (simplified)"), 10.5).HA(HorizontalAlignment.Center).M(0, 6, 0, 0)).M(18, 0, 18, 0), 0),
+                                           (Ui.Stack(new Border { Child = preview, CornerRadius = new CornerRadius(90), Padding = new Thickness(8), Background = Ui.Radial(Ui.Hex("#1B2940"), Ui.Hex("#0A0F17")), BorderBrush = Ui.B(Ui.AccentC, 90), BorderThickness = new Thickness(1) }, Ui.Mute(Loc.T("Vorschau (vereinfacht)", "Preview (simplified)"), 10.5).HA(HorizontalAlignment.Center).M(0, 6, 0, 0)).M(18, 0, 18, 0), 0),
                                            (Ui.Stack(Ui.Display(Loc.T("FARBEN", "COLOURS"), 15).M(0, 0, 0, 14), colors), 1)), new Thickness(22));
         root.Children.Add(identCard);
 
@@ -73,14 +74,12 @@ public sealed class CharacterPage : PageBase
 
         // ================= food =================
         root.Children.Add(Ui.Section(Loc.T("Aktive Mahlzeiten", "Active meals"), Loc.T("Bis zu drei Gerichte gleichzeitig – mit verbleibender Wirkdauer.", "Up to three dishes at once – with the time they still last."),
-            p.Foods.Count < 3 ? Ui.Btn(Loc.T("Mahlzeit hinzufügen", "Add meal"), () =>
+            p.Foods.Count < 3 ? Ui.Btn(Loc.T("Mahlzeit hinzufügen", "Add meal"), () => Dialog.PickItem(Loc.T("Mahlzeit wählen", "Choose a meal"), i => i.IsFood && i.Category == ItemCat.Food, r =>
             {
-                var r = Dialog.PickItem(Application.Current.MainWindow, Loc.T("Mahlzeit wählen", "Choose a meal"), i => i.IsFood && i.Category == ItemCat.Food);
-                if (r == null) return;
-                p.Foods.RemoveAll(f => f.Name == r.Value.Item.Prefab);
-                p.Foods.Add(new Food { Name = r.Value.Item.Prefab, Time = r.Value.Item.FoodBurnTime });
+                p.Foods.RemoveAll(f => f.Name == r.Item.Prefab);
+                p.Foods.Add(new Food { Name = r.Item.Prefab, Time = r.Item.FoodBurnTime });
                 s.Changed(); s.Refresh();
-            }, "") : null));
+            }), "") : null));
         var foods = new List<UIElement>();
         foreach (var f in p.Foods.ToList())
         {
@@ -105,10 +104,10 @@ public sealed class CharacterPage : PageBase
         {
             bool on = (p.GuardianPower ?? "") == id;
             var inner = Ui.Stack(icon.HA(HorizontalAlignment.Center), Ui.Text(name, 12, on ? Ui.R("Accent") : Ui.R("TextDim"), on ? FontWeights.SemiBold : FontWeights.Normal).HA(HorizontalAlignment.Center).M(0, 6, 0, 0));
-            var b = new Border { Width = 122, Padding = new Thickness(8, 12, 8, 10), Margin = new Thickness(0, 0, 10, 10), CornerRadius = new CornerRadius(8), Cursor = Cursors.Hand, Child = inner,
-                Background = on ? new RadialGradientBrush(Color.FromArgb(70, 242, 162, 58), Color.FromArgb(10, 242, 162, 58)) : Ui.B(Ui.Hex("#0D131D")),
+            var b = new Border { Width = 122, Padding = new Thickness(8, 12, 8, 10), Margin = new Thickness(0, 0, 10, 10), CornerRadius = new CornerRadius(8), Child = inner,
+                Background = on ? Ui.Radial(Color.FromArgb(70, 242, 162, 58), Color.FromArgb(10, 242, 162, 58)) : Ui.B(Ui.Hex("#0D131D")),
                 BorderBrush = on ? Ui.R("Accent") : Ui.B(Ui.Hex("#1E2B3F")), BorderThickness = new Thickness(on ? 1.5 : 1) };
-            b.MouseLeftButtonUp += (_, _) => { p.GuardianPower = id; s.Changed(); s.Refresh(); };
+            b.Hand(); Ui.OnClick(b, () => { p.GuardianPower = id; s.Changed(); s.Refresh(); });
             gpPanel.Children.Add(b);
         }
         AddGp("", Loc.T("Keine", "None"), Ui.Icon("@x", 30, Ui.R("TextMute")));
@@ -145,33 +144,34 @@ public sealed class CharacterPage : PageBase
         root.Children.Add(Widgets.Grid(300,
             OverviewPage.ActionTile("\uE8C8", Loc.T("Duplizieren", "Duplicate"), Loc.T("Legt eine Kopie als neuen Charakter an (gleicher Ordner).", "Creates a copy as a new character (same folder)."), Ui.InfoC, () =>
             {
-                var dir = Path.GetDirectoryName(c.FilePath)!; var bn = Path.GetFileNameWithoutExtension(c.FilePath);
-                int n = 2; string target; do { target = Path.Combine(dir, $"{bn}{n}.fch"); n++; } while (File.Exists(target));
+                var dir = IOPath.GetDirectoryName(c.FilePath)!; var bn = IOPath.GetFileNameWithoutExtension(c.FilePath);
+                int n = 2; string target; do { target = IOPath.Combine(dir, $"{bn}{n}.fch"); n++; } while (File.Exists(target));
                 var copy = Character.Parse(c.Serialize()); copy.Name = c.Name + " " + (n - 1);
                 File.WriteAllBytes(target, copy.ToFile());
-                s.Toast(Loc.T("Kopie angelegt: ", "Copy created: ") + Path.GetFileName(target) + Loc.T(" – oben im Charakter-Menü wählbar (F5)", " – pick it in the character menu (F5)"));
+                s.Toast(Loc.T("Kopie angelegt: ", "Copy created: ") + IOPath.GetFileName(target) + Loc.T(" – oben im Charakter-Menü wählbar (F5)", " – pick it in the character menu (F5)"));
             }),
-            OverviewPage.ActionTile("@upload", Loc.T("Exportieren…", "Export…"), Loc.T("Speichert den Charakter (mit Änderungen) als .fch-Datei, z. B. zum Teilen.", "Saves the character (with your edits) as an .fch file, e.g. for sharing."), Ui.AccentC, () =>
-            {
-                var dlg = new Microsoft.Win32.SaveFileDialog { FileName = Path.GetFileName(c.FilePath), Filter = "Valheim character (*.fch)|*.fch" };
-                if (dlg.ShowDialog() == true) { File.WriteAllBytes(dlg.FileName, c.ToFile()); s.Toast(Loc.T("Exportiert", "Exported")); }
-            }),
-            OverviewPage.ActionTile("@download", Loc.T("Importieren…", "Import…"), Loc.T("Kopiert eine .fch-Datei in deine lokalen Charaktere.", "Copies an .fch file into your local characters."), Ui.LeafC, () =>
-            {
-                var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Valheim character (*.fch)|*.fch" };
-                if (dlg.ShowDialog() != true) return;
-                try
+            OverviewPage.ActionTile("@upload", Loc.T("Exportieren…", "Export…"), Loc.T("Speichert den Charakter (mit Änderungen) als .fch-Datei, z. B. zum Teilen.", "Saves the character (with your edits) as an .fch file, e.g. for sharing."), Ui.AccentC,
+                () => Ui.SaveFile(IOPath.GetFileName(c.FilePath), "Valheim character", "*.fch", file => { File.WriteAllBytes(file, c.ToFile()); s.Toast(Loc.T("Exportiert", "Exported")); })),
+            OverviewPage.ActionTile("@download", Loc.T("Importieren…", "Import…"), Loc.T("Kopiert eine .fch-Datei in deine lokalen Charaktere.", "Copies an .fch file into your local characters."), Ui.LeafC,
+                () => Ui.OpenFile("Valheim character", "*.fch", file =>
                 {
-                    var test = Character.Load(dlg.FileName);
-                    var dir = Path.Combine(SavePaths.LocalRoot, "characters_local"); Directory.CreateDirectory(dir);
-                    var target = Path.Combine(dir, Path.GetFileName(dlg.FileName));
-                    if (File.Exists(target) && !Dialog.Ask(Application.Current.MainWindow, Loc.T("Überschreiben?", "Overwrite?"), Path.GetFileName(target) + Loc.T(" existiert bereits.", " already exists."), Loc.T("Überschreiben", "Overwrite"))) return;
-                    if (File.Exists(target)) Backups.BackupCharacter(target);
-                    File.Copy(dlg.FileName, target, true);
-                    s.Toast(Loc.T("Importiert: ", "Imported: ") + test.Name + Loc.T(" – mit F5 neu laden", " – reload with F5"));
-                }
-                catch (Exception ex) { s.Toast(ex.Message, true); }
-            })));
+                    Character test;
+                    try { test = Character.Load(file); } catch (Exception ex) { s.Toast(ex.Message, true); return; }
+                    var dir = IOPath.Combine(SavePaths.LocalRoot, "characters_local"); Directory.CreateDirectory(dir);
+                    var target = IOPath.Combine(dir, IOPath.GetFileName(file));
+                    void Copy()
+                    {
+                        try
+                        {
+                            if (File.Exists(target)) Backups.BackupCharacter(target);
+                            File.Copy(file, target, true);
+                            s.Toast(Loc.T("Importiert: ", "Imported: ") + test.Name + Loc.T(" – mit F5 neu laden", " – reload with F5"));
+                        }
+                        catch (Exception ex) { s.Toast(ex.Message, true); }
+                    }
+                    if (File.Exists(target)) Ui.Confirm(Loc.T("Überschreiben?", "Overwrite?"), IOPath.GetFileName(target) + Loc.T(" existiert bereits.", " already exists."), Loc.T("Überschreiben", "Overwrite"), Copy);
+                    else Copy();
+                }))));
 
         // ================= expert =================
         root.Children.Add(Ui.Section(Loc.T("Experte", "Expert"), Loc.T("Rohwerte, die das Spiel im Charakter speichert. Nur ändern, wenn du weißt, was sie tun.", "Raw values the game stores in the character. Only change them if you know what they do.")));
@@ -192,8 +192,8 @@ public sealed class CharacterPage : PageBase
         }
         if (list.Count == 0) wrap.Children.Add(Ui.Mute(Loc.T("Leer", "Empty"), 11.5));
         var add = new TextBox { Width = 200 };
-        void Add() { var v = add.Text.Trim(); if (v.Length > 0 && !list.Contains(v)) { list.Add(v); s.Changed(); s.Refresh(); } }
-        add.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Add(); };
+        void Add() { var v = (add.Text ?? "").Trim(); if (v.Length > 0 && !list.Contains(v)) { list.Add(v); s.Changed(); s.Refresh(); } }
+        Ui.OnEnter(add, Add);
         return Ui.Card(Ui.Stack(Ui.Text(title.ToUpper(Loc.Cur), 11, Ui.R("TextMute"), FontWeights.SemiBold), Ui.Mute(hint, 11).M(0, 2, 0, 10), wrap, Ui.Row(add.M(0, 0, 8, 0), Ui.Btn(Loc.T("Hinzufügen", "Add"), Add, "\uE710")).M(0, 6, 0, 0)));
     }
 
@@ -212,8 +212,8 @@ public sealed class CharacterPage : PageBase
         return Ui.Card(Ui.Stack(Ui.Text(title.ToUpper(Loc.Cur), 11, Ui.R("TextMute"), FontWeights.SemiBold).M(0, 0, 0, 10), rows,
             Ui.Row(nk.M(0, 0, 6, 0), nv.M(0, 0, 8, 0), Ui.Btn(Loc.T("Hinzufügen", "Add"), () =>
             {
-                var k = nk.Text.Trim(); if (k.Length == 0) return;
-                list.RemoveAll(x => x.Key == k); list.Add(new(k, nv.Text)); s.Changed(); s.Refresh();
+                var k = (nk.Text ?? "").Trim(); if (k.Length == 0) return;
+                list.RemoveAll(x => x.Key == k); list.Add(new(k, nv.Text ?? "")); s.Changed(); s.Refresh();
             }, "\uE710")).M(0, 8, 0, 0)));
     }
 
@@ -242,8 +242,9 @@ public sealed class CharacterPage : PageBase
         var pre = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         foreach (var pc in presets)
         {
-            var dot = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = Ui.B(pc), Margin = new Thickness(0, 0, 6, 0), Cursor = Cursors.Hand, BorderBrush = Ui.B(Ui.Hex("#2A3A52")), BorderThickness = new Thickness(1) };
-            dot.MouseLeftButtonUp += (_, _) =>
+            var dot = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = Ui.B(pc), Margin = new Thickness(0, 0, 6, 0), BorderBrush = Ui.B(Ui.Hex("#2A3A52")), BorderThickness = new Thickness(1) };
+            dot.Hand();
+            Ui.OnClick(dot, () =>
             {
                 cur = new Vec3(pc.R / 255f, pc.G / 255f, pc.B / 255f);
                 Upd();
@@ -252,7 +253,7 @@ public sealed class CharacterPage : PageBase
                 parent.Children.Add(Channel("R", () => cur.X, x => cur.X = x, Ui.Hex("#FF6B6B")));
                 parent.Children.Add(Channel("G", () => cur.Y, x => cur.Y = x, Ui.Hex("#6BE07A")));
                 parent.Children.Add(Channel("B", () => cur.Z, x => cur.Z = x, Ui.Hex("#6BB5FF")));
-            };
+            });
             pre.Children.Add(dot);
         }
         return Ui.Stack(Ui.Row(swatch.M(0, 0, 12, 0), Ui.Stack(Ui.Text(label, 13.5, null, FontWeights.SemiBold), hex)), sliders.M(0, 8, 0, 0), pre);

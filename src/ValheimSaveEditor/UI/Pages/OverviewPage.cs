@@ -67,7 +67,7 @@ public sealed class OverviewPage : PageBase
 
         // ---------- equipped + worlds ----------
         var eq = new WrapPanel();
-        foreach (var it in p.Inventory.Where(i => i.Equipped)) { var sl = Widgets.Slot(it, 58, false); sl.ToolTip = Widgets.ItemTooltip(it.Info); eq.Children.Add(sl); }
+        foreach (var it in p.Inventory.Where(i => i.Equipped)) { var sl = Widgets.Slot(it, 58, false); sl.Tip(Widgets.ItemTooltip(it.Info)); eq.Children.Add(sl); }
         if (eq.Children.Count == 0) eq.Children.Add(Ui.Dim(Loc.T("Nichts ausgerüstet.", "Nothing equipped."), 12.5));
         var eqCard = Ui.Card(Ui.Stack(Ui.Row(Ui.Icon("@shield", 15, Ui.R("Neon")).M(0, 0, 8, 0), Ui.Display(Loc.T("AUSRÜSTUNG", "EQUIPPED"), 15)), eq.M(0, 10, 0, 0),
             Ui.Btn(Loc.T("Zum Inventar", "Open inventory"), () => s.Go<InventoryPage>(), "@backpack").M(0, 12, 0, 0).HA(HorizontalAlignment.Left)));
@@ -99,11 +99,10 @@ public sealed class OverviewPage : PageBase
     {
         var s = Ui.Columns((Ui.IconTile(glyph, c, 44, 18).M(0, 0, 14, 0), 0), (Ui.Stack(Ui.Text(title, 14, null, FontWeights.SemiBold), Ui.Mute(desc, 11.5, true).M(0, 2, 0, 0)), 1));
         var card = Ui.Card(s, new Thickness(14, 12, 14, 12));
-        card.Cursor = Cursors.Hand;
+        card.Hand();
         var normal = card.Background;
-        card.MouseEnter += (_, _) => card.Background = new LinearGradientBrush(Color.FromArgb(60, c.R, c.G, c.B), Color.FromArgb(235, 12, 17, 26), 0);
-        card.MouseLeave += (_, _) => card.Background = normal;
-        card.MouseLeftButtonUp += (_, _) => click();
+        Ui.OnHover(card, () => card.Background = Ui.Grad(Color.FromArgb(60, c.R, c.G, c.B), Color.FromArgb(235, 12, 17, 26), 0), () => card.Background = normal);
+        Ui.OnClick(card, click);
         return card;
     }
 }

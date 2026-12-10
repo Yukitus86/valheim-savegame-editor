@@ -18,7 +18,7 @@ public sealed class BackupsPage : PageBase
 
         // ---------- backups ----------
         root.Children.Add(Ui.Section(Loc.T("Sicherungen", "Backups"), Loc.T("Vor jedem Speichern legt der Editor eine Kopie an – nie im Steam-Cloud-Ordner.", "Before every save the editor makes a copy – never inside the Steam Cloud folder."),
-            Ui.Btn(Loc.T("Ordner öffnen", "Open folder"), () => { Directory.CreateDirectory(SavePaths.BackupDir); System.Diagnostics.Process.Start("explorer.exe", SavePaths.BackupDir); }, "")));
+            Ui.Btn(Loc.T("Ordner öffnen", "Open folder"), () => { Directory.CreateDirectory(SavePaths.BackupDir); Ui.OpenPath(SavePaths.BackupDir); }, "")));
         if (list.Count == 0) root.Children.Add(Ui.Card(Ui.Dim(Loc.T("Noch keine Sicherungen – sie entstehen beim ersten Speichern.", "No backups yet – they are created on the first save."), 13)));
         var cards = new List<UIElement>();
         foreach (var b in list.Take(60))
@@ -38,10 +38,10 @@ public sealed class BackupsPage : PageBase
                         }
                         catch (Exception ex) { s.Toast(ex.Message, true); }
                     }), "@backup").M(0, 0, 6, 0),
-                Ui.Ghost("", () => System.Diagnostics.Process.Start("explorer.exe", e.Path), "", Loc.T("Ordner öffnen", "Open folder")),
+                Ui.Ghost("", () => Ui.OpenPath(e.Path), "", Loc.T("Ordner öffnen", "Open folder")),
                 Ui.Ghost("", () => Ui.Confirm(Loc.T("Sicherung löschen?", "Delete backup?"), Loc.T("Die Sicherung wird in den Papierkorb verschoben.", "The backup is moved to the recycle bin."), Loc.T("Löschen", "Delete"), () =>
                 {
-                    try { Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(e.Path, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin); s.Refresh(); }
+                    try { Ui.Trash(e.Path); s.Refresh(); }
                     catch (Exception ex) { s.Toast(ex.Message, true); }
                 }), "", Loc.T("Löschen", "Delete")));
             cards.Add(Ui.Card(Ui.Stack(head, Ui.Mute(SavePaths.Display(b.Original ?? ""), 10.5).M(52, 4, 0, 8), btns.M(52, 0, 0, 0)), new Thickness(16, 14, 16, 14)));
@@ -53,15 +53,15 @@ public sealed class BackupsPage : PageBase
         var game = GameAssets.GameDir;
         int icons = GameAssets.Ready && Directory.Exists(GameAssets.CacheDir) ? Directory.GetFiles(GameAssets.CacheDir, "*.png").Length : 0;
         var settings = Ui.Stack(
-            Ui.SettingRow(Loc.T("Sprache", "Language"), Ui.Segmented(new[] { (true, "English"), (false, "Deutsch") }, Loc.En, en => Application.Current.Dispatcher.BeginInvoke(() => Loc.Set(en))), null, "@globe"),
+            Ui.SettingRow(Loc.T("Sprache", "Language"), Ui.Segmented(new[] { (true, "English"), (false, "Deutsch") }, Loc.En, en => Ui.Post(() => Loc.Set(en))), null, "@globe"),
             Ui.Divider(4, 4),
             Ui.SettingRow(Loc.T("Valheim-Installation", "Valheim installation"), Ui.Row(Ui.Btn(Loc.T("Wählen…", "Choose…"), () => Ui.Host?.ChooseGameFolder(), "")),
                 game == null ? Loc.T("Nicht gefunden – Symbole werden ersetzt.", "Not found – generic icons are used.") : SavePaths.Display(game) + "   ·   " + icons + Loc.T(" Symbole geladen", " icons loaded"), "@hammer"),
             Ui.Divider(4, 4),
-            Ui.SettingRow(Loc.T("Lokale Spielstände", "Local saves"), Ui.Btn(Loc.T("Öffnen", "Open"), () => { if (Directory.Exists(SavePaths.LocalRoot)) System.Diagnostics.Process.Start("explorer.exe", SavePaths.LocalRoot); }, ""),
+            Ui.SettingRow(Loc.T("Lokale Spielstände", "Local saves"), Ui.Btn(Loc.T("Öffnen", "Open"), () => { if (Directory.Exists(SavePaths.LocalRoot)) Ui.OpenPath(SavePaths.LocalRoot); }, ""),
                 SavePaths.Display(SavePaths.LocalRoot), "@folder"),
             Ui.Divider(4, 4),
-            Ui.SettingRow("Steam Cloud", Ui.Btn(Loc.T("Öffnen", "Open"), () => { var r = SavePaths.CloudRoots().FirstOrDefault(); if (r != null) System.Diagnostics.Process.Start("explorer.exe", r); }, ""),
+            Ui.SettingRow("Steam Cloud", Ui.Btn(Loc.T("Öffnen", "Open"), () => { var r = SavePaths.CloudRoots().FirstOrDefault(); if (r != null) Ui.OpenPath(r); }, ""),
                 SavePaths.CloudRoots().Any() ? SavePaths.Display(SavePaths.CloudRoots().First()) : Loc.T("Kein Steam-Cloud-Ordner gefunden", "No Steam Cloud folder found"), "@globe"));
         root.Children.Add(Ui.Card(settings));
 

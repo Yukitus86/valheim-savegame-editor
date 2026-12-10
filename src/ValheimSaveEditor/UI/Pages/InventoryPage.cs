@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using VSE.Core;
 
@@ -33,24 +33,14 @@ public sealed class InventoryPage : PageBase
                     int cx = x, cy = y;
                     var it = p.Inventory.FirstOrDefault(i => i.X == cx && i.Y == cy);
                     var b = Widgets.Slot(it, slot, _sel == (cx, cy));
-                    b.Cursor = Cursors.Hand;
-                    b.AllowDrop = true;
-                    if (it != null) b.ToolTip = Widgets.ItemTooltip(it.Info) ?? it.Prefab;
+                    b.Hand();
+                    if (it != null) b.Tip(Widgets.ItemTooltip(it.Info) ?? it.Prefab);
                     if (cy >= p.InventoryRows) b.Opacity = 0.45;
-                    Point down = default;
-                    b.PreviewMouseLeftButtonDown += (_, e) => { down = e.GetPosition(b); };
-                    b.MouseLeftButtonUp += (_, _) => { _sel = (cx, cy); Rebuild(); };
-                    b.MouseMove += (_, e) =>
+                    Ui.OnClick(b, () => { _sel = (cx, cy); Rebuild(); });
+                    Ui.DragSource(b, () => it == null ? null : (object)(cx, cy));
+                    Ui.DropTarget(b, data =>
                     {
-                        if (it == null || e.LeftButton != MouseButtonState.Pressed) return;
-                        var pos = e.GetPosition(b);
-                        if (Math.Abs(pos.X - down.X) + Math.Abs(pos.Y - down.Y) < 6) return;
-                        DragDrop.DoDragDrop(b, new DataObject("vse-slot", (cx, cy)), DragDropEffects.Move);
-                    };
-                    b.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent("vse-slot") ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
-                    b.Drop += (_, e) =>
-                    {
-                        if (e.Data.GetData("vse-slot") is not ValueTuple<int, int> from) return;
+                        if (data is not ValueTuple<int, int> from) return;
                         var a = p.Inventory.FirstOrDefault(i => i.X == from.Item1 && i.Y == from.Item2);
                         var t = p.Inventory.FirstOrDefault(i => i.X == cx && i.Y == cy);
                         if (a == null || a == t) return;
@@ -67,7 +57,7 @@ public sealed class InventoryPage : PageBase
                         }
                         _sel = (cx, cy);
                         s.Changed(); Rebuild();
-                    };
+                    });
                     grid.Children.Add(b);
                 }
             gridHost.Content = grid;
@@ -97,22 +87,19 @@ public sealed class InventoryPage : PageBase
             int k = 0;
             foreach (var it in order) { it.X = k % 8; it.Y = k / 8; k++; }
         }), "@sort").M(0, 0, 8, 8));
-        tools.Children.Add(Ui.Btn(Loc.T("Ausrüstung speichern…", "Save loadout…"), () =>
+        tools.Children.Add(Ui.Btn(Loc.T("Ausrüstung speichern…", "Save loadout…"), () => Ui.SaveFile(s.Char.Name + ".vloadout.json", "Loadout", "*.vloadout.json", file =>
         {
-            var dlg = new Microsoft.Win32.SaveFileDialog { FileName = s.Char.Name + ".vloadout.json", Filter = "Loadout (*.vloadout.json)|*.vloadout.json" };
-            if (dlg.ShowDialog() != true) return;
             var data = p.Inventory.Select(i => new LoadoutItem { Prefab = i.Prefab, Stack = i.Stack, Quality = i.Quality, Durability = i.Durability, X = i.X, Y = i.Y, Variant = i.Variant, Equipped = i.Equipped, WorldLevel = i.WorldLevel, Custom = i.Custom.ToDictionary(k => k.Key, k => k.Value) }).ToList();
-            File.WriteAllText(dlg.FileName, System.Text.Json.JsonSerializer.Serialize(data, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(file, System.Text.Json.JsonSerializer.Serialize(data, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
             s.Toast(Loc.T("Ausrüstung gespeichert", "Loadout saved"));
-        }, "@upload").M(0, 0, 8, 8));
-        tools.Children.Add(Ui.Btn(Loc.T("Ausrüstung laden…", "Load loadout…"), () =>
+        }), "@upload").M(0, 0, 8, 8));
+        tools.Children.Add(Ui.Btn(Loc.T("Ausrüstung laden…", "Load loadout…"), () => Ui.OpenFile("Loadout", "*.json", file =>
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Loadout (*.vloadout.json)|*.vloadout.json|JSON|*.json" };
-            if (dlg.ShowDialog() != true) return;
-            try
+            List<LoadoutItem> data;
+            try { data = System.Text.Json.JsonSerializer.Deserialize<List<LoadoutItem>>(File.ReadAllText(file)) ?? new(); }
+            catch (Exception ex) { s.Toast(ex.Message, true); return; }
+            Ui.Confirm(Loc.T("Ausrüstung laden?", "Load loadout?"), Loc.T("Das aktuelle Inventar wird ersetzt.", "The current inventory is replaced."), Loc.T("Ersetzen", "Replace"), () =>
             {
-                var data = System.Text.Json.JsonSerializer.Deserialize<List<LoadoutItem>>(File.ReadAllText(dlg.FileName)) ?? new();
-                if (!Dialog.Ask(Application.Current.MainWindow, Loc.T("Ausrüstung laden?", "Load loadout?"), Loc.T("Das aktuelle Inventar wird ersetzt.", "The current inventory is replaced."), Loc.T("Ersetzen", "Replace"))) return;
                 p.Inventory.Clear(); int skipped = 0;
                 foreach (var d in data)
                 {
@@ -123,9 +110,8 @@ public sealed class InventoryPage : PageBase
                     it.Durability = d.Durability; p.Inventory.Add(it);
                 }
                 s.Changed(); s.Toast(Loc.T("Ausrüstung geladen", "Loadout loaded") + (skipped > 0 ? $" ({skipped} " + Loc.T("unbekannt", "unknown") + ")" : "")); Rebuild();
-            }
-            catch (Exception ex) { s.Toast(ex.Message, true); }
-        }, "@download").M(0, 0, 8, 8));
+            });
+        }), "@download").M(0, 0, 8, 8));
         tools.Children.Add(Ui.Btn(Loc.T("Leeren", "Clear"), () =>
             Ui.Confirm(Loc.T("Inventar leeren?", "Clear inventory?"), Loc.T("Alle Gegenstände (auch ausgerüstete) werden entfernt.", "All items (including equipped ones) are removed."), Loc.T("Leeren", "Clear"),
                 () => Bulk(Loc.T("Inventar geleert", "Inventory cleared"), () => p.Inventory.Clear())), "").M(0, 0, 8, 8));
@@ -156,16 +142,14 @@ public sealed class InventoryPage : PageBase
         {
             return Ui.Card(Ui.Stack(
                 Ui.Row(Ui.Icon("@grid", 16, Ui.R("TextMute")).M(0, 0, 10, 0), Ui.Text(Loc.T("Leerer Platz", "Empty slot") + $"  ({_sel.x + 1}, {_sel.y + 1})", 14, Ui.R("TextDim"))),
-                Ui.Row(Ui.Accent(Loc.T("Gegenstand wählen…", "Choose item…"), () =>
+                Ui.Row(Ui.Accent(Loc.T("Gegenstand wählen…", "Choose item…"), () => Dialog.PickItem(Loc.T("Gegenstand wählen", "Choose an item"), null, r =>
                 {
-                    var r = Dialog.PickItem(Application.Current.MainWindow, Loc.T("Gegenstand wählen", "Choose an item"));
-                    if (r == null) return;
-                    Actions.AddItem(p, r.Value.Item, r.Value.Max ? r.Value.Item.MaxStack : 1, rows, _sel);
+                    Actions.AddItem(p, r.Item, r.Max ? r.Item.MaxStack : 1, rows, _sel);
                     s.Changed(); rebuild();
-                }, "")).M(0, 12, 0, 0)));
+                }), "")).M(0, 12, 0, 0)));
         }
         var gi = it.Info;
-        var head = Ui.Row(new Border { Child = Widgets.ItemIcon(gi, 64), Width = 76, Height = 76, CornerRadius = new CornerRadius(10), Background = new RadialGradientBrush(Ui.Hex("#22324A"), Ui.Hex("#0C121B")), Margin = new Thickness(0, 0, 16, 0) },
+        var head = Ui.Row(new Border { Child = Widgets.ItemIcon(gi, 64), Width = 76, Height = 76, CornerRadius = new CornerRadius(10), Background = Ui.Radial(Ui.Hex("#22324A"), Ui.Hex("#0C121B")), Margin = new Thickness(0, 0, 16, 0) },
             Ui.Stack(Ui.Display(gi?.Name ?? Loc.T("Unbekannter Gegenstand", "Unknown item"), 22),
                      Ui.Row(Ui.Chip(gi == null ? "?" : GameDb.CategoryName(gi.Category), Ui.AccentC, gi == null ? "@box" : GameDb.CategoryGlyph(gi.Category)).M(0, 0, 8, 0),
                             Ui.Mute(it.Prefab, 11.5).M(0, 0, 0, 0)).M(0, 6, 0, 0),
@@ -208,15 +192,13 @@ public sealed class InventoryPage : PageBase
         }
         if (it.Custom.Count > 0) fields.Children.Add(Ui.Stack(Ui.Mute(Loc.T("EIGENE DATEN", "CUSTOM DATA"), 10.5).M(0, 8, 0, 0), cust));
         var actions = Ui.Row(
-            Ui.Btn(Loc.T("Ersetzen…", "Replace…"), () =>
+            Ui.Btn(Loc.T("Ersetzen…", "Replace…"), () => Dialog.PickItem(Loc.T("Ersetzen durch", "Replace with"), null, r =>
             {
-                var r = Dialog.PickItem(Application.Current.MainWindow, Loc.T("Ersetzen durch", "Replace with"));
-                if (r == null) return;
-                it.Hash = r.Value.Item.Hash; it.Quality = 1; it.Variant = 0;
-                it.Stack = Math.Clamp(r.Value.Max ? r.Value.Item.MaxStack : it.Stack, 1, Math.Max(1, r.Value.Item.MaxStack));
-                it.Durability = r.Value.Item.DurabilityAt(1);
+                it.Hash = r.Item.Hash; it.Quality = 1; it.Variant = 0;
+                it.Stack = Math.Clamp(r.Max ? r.Item.MaxStack : it.Stack, 1, Math.Max(1, r.Item.MaxStack));
+                it.Durability = r.Item.DurabilityAt(1);
                 Ch();
-            }, "@backup").M(0, 0, 8, 0),
+            }), "@backup").M(0, 0, 8, 0),
             Ui.Btn(Loc.T("Duplizieren", "Duplicate"), () =>
             {
                 var free = Actions.FreeSlot(p, rows);
@@ -236,7 +218,7 @@ public sealed class InventoryPage : PageBase
     }
 
     /// <summary>8-column slot grid.</summary>
-    private sealed class UniformGrid8 : System.Windows.Controls.Primitives.UniformGrid
+    private sealed class UniformGrid8 : UniformGrid
     {
         public UniformGrid8() { Columns = 8; HorizontalAlignment = HorizontalAlignment.Left; }
     }

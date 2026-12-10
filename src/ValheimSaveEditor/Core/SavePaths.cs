@@ -16,12 +16,36 @@ public sealed class SaveEntry
 /// <summary>Finds Valheim's character and world saves (local and Steam Cloud) and anonymises paths for display.</summary>
 public static class SavePaths
 {
-    public static string LocalRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow", "IronGate", "Valheim");
+    private static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    /// <summary>Valheim's save root. Windows: AppData\LocalLow. Linux: the native build's ~/.config/unity3d, or the Proton prefix.</summary>
+    public static string LocalRoot
+    {
+        get
+        {
+            if (OperatingSystem.IsWindows()) return Path.Combine(Home, "AppData", "LocalLow", "IronGate", "Valheim");
+            var native = Path.Combine(Home, ".config", "unity3d", "IronGate", "Valheim");
+            if (Directory.Exists(native)) return native;
+            var steam = SteamRoot;
+            if (steam != null)
+            {
+                var proton = Path.Combine(steam, "steamapps", "compatdata", "892970", "pfx", "drive_c", "users", "steamuser", "AppData", "LocalLow", "IronGate", "Valheim");
+                if (Directory.Exists(proton)) return proton;
+            }
+            return native;
+        }
+    }
 
     public static string SteamRoot
     {
         get
         {
+            if (!OperatingSystem.IsWindows())
+            {
+                foreach (var c in new[] { Path.Combine(Home, ".steam", "steam"), Path.Combine(Home, ".local", "share", "Steam"), Path.Combine(Home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam") })
+                    if (Directory.Exists(Path.Combine(c, "steamapps")) || Directory.Exists(Path.Combine(c, "userdata"))) return Path.GetFullPath(c);
+                return null;
+            }
             try
             {
                 using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
@@ -110,7 +134,7 @@ public static class SavePaths
 
     public static bool GameRunning()
     {
-        try { return Process.GetProcessesByName("valheim").Length > 0; } catch { return false; }
+        try { return Process.GetProcessesByName("valheim").Length > 0 || (!OperatingSystem.IsWindows() && Process.GetProcessesByName("valheim.x86_64").Length > 0); } catch { return false; }
     }
 
     public static string EditorDataDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ValheimSaveEditor");
@@ -121,11 +145,14 @@ public static class SavePaths
     {
         if (string.IsNullOrEmpty(path)) return path;
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var p = path;
+        var p = OperatingSystem.IsWindows() ? path.Replace('/', '\\') : path;
         var steam = SteamRoot;
         if (steam != null && p.StartsWith(steam, StringComparison.OrdinalIgnoreCase)) p = "%STEAM%" + p[steam.Length..];
-        else if (!string.IsNullOrEmpty(home) && p.StartsWith(home, StringComparison.OrdinalIgnoreCase)) p = "%USERPROFILE%" + p[home.Length..];
+        else if (!string.IsNullOrEmpty(home) && p.StartsWith(home, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) p = (OperatingSystem.IsWindows() ? "%USERPROFILE%" : "~") + p[home.Length..];
         p = Regex.Replace(p, @"(userdata[\\/])\d+", "$1•••");
+        // safety net for any other spelling of a user folder
+        p = Regex.Replace(p, @"^[A-Za-z]:[\\/]Users[\\/][^\\/]+", "%USERPROFILE%", RegexOptions.IgnoreCase);
+        p = Regex.Replace(p, @"^/home/[^/]+", "~");
         return p;
     }
 }

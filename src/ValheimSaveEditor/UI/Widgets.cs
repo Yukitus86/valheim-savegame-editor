@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using VSE.Core;
 
 namespace VSE.UI;
@@ -39,14 +38,14 @@ public static class Widgets
             {
                 var t = Ui.Text(Loc.N(it.Stack), 11.5, Brushes.White, FontWeights.Bold);
                 t.HorizontalAlignment = HorizontalAlignment.Right; t.VerticalAlignment = VerticalAlignment.Bottom; t.Margin = new Thickness(0, 0, 5, 3);
-                t.Effect = new DropShadowEffect { BlurRadius = 3, ShadowDepth = 0, Opacity = 1, Color = Colors.Black };
+                t.Glow(Colors.Black, 3);
                 g.Children.Add(t);
             }
             if ((gi?.MaxQuality ?? 1) > 1 || it.Quality > 1)
             {
                 var q = Ui.Text("★" + it.Quality, 10.5, Ui.B(QualityColor(it.Quality)), FontWeights.Bold);
                 q.HorizontalAlignment = HorizontalAlignment.Left; q.VerticalAlignment = VerticalAlignment.Top; q.Margin = new Thickness(5, 3, 0, 0);
-                q.Effect = new DropShadowEffect { BlurRadius = 3, ShadowDepth = 0, Opacity = 1, Color = Colors.Black };
+                q.Glow(Colors.Black, 3);
                 g.Children.Add(q);
             }
             if (gi != null && gi.UseDurability == 1)
@@ -61,18 +60,18 @@ public static class Widgets
             if (it.Equipped)
             {
                 var eq = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Ui.B(Ui.NeonC), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 5, 5, 0) };
-                eq.Effect = new DropShadowEffect { BlurRadius = 8, ShadowDepth = 0, Color = Ui.NeonC, Opacity = 1 };
+                eq.Glow(Ui.NeonC, 8);
                 g.Children.Add(eq);
             }
         }
         var border = new Border
         {
             Width = size, Height = size, CornerRadius = new CornerRadius(6), Child = g, Margin = new Thickness(3),
-            Background = it == null ? Ui.B(Ui.Hex("#0B111A")) : new RadialGradientBrush(Ui.Hex("#1E2A3C"), Ui.Hex("#0D141F")),
+            Background = it == null ? Ui.B(Ui.Hex("#0B111A")) : Ui.Radial(Ui.Hex("#1E2A3C"), Ui.Hex("#0D141F")),
             BorderBrush = selected ? Ui.R("Accent") : it?.Equipped == true ? Ui.B(Ui.NeonC, 150) : Ui.B(Ui.Hex("#22324A")),
             BorderThickness = new Thickness(selected ? 2 : 1),
         };
-        if (selected) border.Effect = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 0, Color = Ui.AccentC, Opacity = 0.7 };
+        if (selected) border.Glow(Ui.AccentC, 14, 0.7);
         return border;
     }
 
@@ -98,7 +97,7 @@ public static class Widgets
         var hint = Ui.Mute(Loc.T("🔍  Suchen (Name oder Prefab)…", "🔍  Search (name or prefab)…"), 12.5);
         hint.IsHitTestVisible = false; hint.Margin = new Thickness(12, 0, 0, 10); hint.VerticalAlignment = VerticalAlignment.Center;
         var searchGrid = new Grid(); searchGrid.Children.Add(search); searchGrid.Children.Add(hint);
-        search.TextChanged += (_, _) => hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        search.TextChanged += (_, _) => Ui.Show(hint, string.IsNullOrEmpty(search.Text));
 
         ItemCat? cat = null;
         var cats = items.Select(i => i.Category).Distinct().OrderBy(c => c).ToList();
@@ -109,26 +108,26 @@ public static class Widgets
         {
             var b = new Border
             {
-                Width = tile, Height = tile, Margin = new Thickness(2), CornerRadius = new CornerRadius(6), Cursor = Cursors.Hand,
+                Width = tile, Height = tile, Margin = new Thickness(2), CornerRadius = new CornerRadius(6),
                 Background = Ui.B(Ui.Hex("#0E1520")), BorderBrush = Ui.B(Ui.Hex("#1C2A3E")), BorderThickness = new Thickness(1),
-                Child = ItemIcon(gi, tile * 0.82), ToolTip = ItemTooltip(gi) + Loc.T("\n\nKlick: hinzufügen · Shift+Klick: voller Stapel", "\n\nClick: add · Shift+click: full stack"),
+                Child = ItemIcon(gi, tile * 0.82),
             };
             if (highlight != null && highlight(gi)) b.BorderBrush = Ui.B(Ui.AccentC, 160);
-            b.MouseEnter += (_, _) => b.Background = Ui.B(Ui.Hex("#1A2638"));
-            b.MouseLeave += (_, _) => b.Background = Ui.B(Ui.Hex("#0E1520"));
-            b.MouseLeftButtonUp += (_, e) => { pick(gi, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)); e.Handled = true; };
+            b.Hand().Tip(ItemTooltip(gi) + Loc.T("\n\nKlick: hinzufügen · Shift+Klick: voller Stapel", "\n\nClick: add · Shift+click: full stack"));
+            Ui.OnHover(b, () => b.Background = Ui.B(Ui.Hex("#1A2638")), () => b.Background = Ui.B(Ui.Hex("#0E1520")));
+            Ui.OnClickShift(b, shift => pick(gi, shift));
             wrap.Children.Add(b);
             tiles.Add((gi, b));
         }
         var count = Ui.Mute("", 11);
         void Apply()
         {
-            var q = search.Text.Trim();
+            var q = (search.Text ?? "").Trim();
             int n = 0;
             foreach (var (gi, el) in tiles)
             {
                 bool ok = (cat == null || gi.Category == cat) && (q.Length == 0 || gi.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase) || gi.Prefab.Contains(q, StringComparison.OrdinalIgnoreCase) || gi.En.Contains(q, StringComparison.OrdinalIgnoreCase));
-                el.Visibility = ok ? Visibility.Visible : Visibility.Collapsed;
+                Ui.Show(el, ok);
                 if (ok) n++;
             }
             count.Text = n + Loc.T(" Gegenstände", " items");
@@ -140,9 +139,9 @@ public static class Widgets
             {
                 bool on = cat == c;
                 var row = Ui.Row(Ui.Icon(glyph, 11, on ? Ui.B(Ui.Hex("#1A0E05")) : Ui.R("TextDim")).M(0, 0, 6, 0), Ui.Text(label, 11.5, on ? Ui.B(Ui.Hex("#1A0E05")) : Ui.R("TextDim"), on ? FontWeights.SemiBold : FontWeights.Normal));
-                var b = new Border { Child = row, Padding = new Thickness(10, 5, 11, 5), Margin = new Thickness(0, 0, 6, 6), CornerRadius = new CornerRadius(14), Cursor = Cursors.Hand,
+                var b = new Border { Child = row, Padding = new Thickness(10, 5, 11, 5), Margin = new Thickness(0, 0, 6, 6), CornerRadius = new CornerRadius(14),
                     Background = on ? Ui.R("AccentGrad") : Ui.B(Ui.Hex("#101824")), BorderBrush = Ui.B(Ui.Hex("#23324A")), BorderThickness = new Thickness(on ? 0 : 1) };
-                b.MouseLeftButtonUp += (_, _) => { cat = c; Chips(); Apply(); };
+                b.Hand(); Ui.OnClick(b, () => { cat = c; Chips(); Apply(); });
                 chips.Children.Add(b);
             }
             Add(null, Loc.T("Alle", "All"), "@grid");
@@ -159,15 +158,16 @@ public static class Widgets
     public static Border ToggleTile(FrameworkElement icon, bool on, string tip, Action<bool> set, double size = 46, Color? accent = null)
     {
         var c = accent ?? Ui.AccentC;
-        var b = new Border { Width = size, Height = size, Margin = new Thickness(2), CornerRadius = new CornerRadius(6), Cursor = Cursors.Hand, Child = icon, ToolTip = tip, BorderThickness = new Thickness(1) };
+        var b = new Border { Width = size, Height = size, Margin = new Thickness(2), CornerRadius = new CornerRadius(6), Child = icon, BorderThickness = new Thickness(1) };
+        b.Hand().Tip(tip);
         void Paint()
         {
-            b.Background = on ? new RadialGradientBrush(Color.FromArgb(70, c.R, c.G, c.B), Color.FromArgb(18, c.R, c.G, c.B)) : Ui.B(Ui.Hex("#0B111A"));
+            b.Background = on ? Ui.Radial(Color.FromArgb(70, c.R, c.G, c.B), Color.FromArgb(18, c.R, c.G, c.B)) : Ui.B(Ui.Hex("#0B111A"));
             b.BorderBrush = on ? Ui.B(c, 150) : Ui.B(Ui.Hex("#1A2638"));
             icon.Opacity = on ? 1 : 0.28;
         }
         Paint();
-        b.MouseLeftButtonUp += (_, e) => { on = !on; Paint(); set(on); e.Handled = true; };
+        Ui.OnClick(b, () => { on = !on; Paint(); set(on); });
         return b;
     }
 
