@@ -210,8 +210,18 @@ public sealed class CharacterPage : PageBase
             var view = Ui.Ghost("", () => Ui.ViewText(key, list.FirstOrDefault(x => x.Key == key).Value ?? "", v => { Set(v); s.Refresh(); }), "@eye", Loc.T("Anzeigen / bearbeiten", "View / edit"));
             rows.Children.Add(Ui.Split(left, Ui.Row(val, view, Ui.Ghost("", () => { list.RemoveAll(x => x.Key == key); s.Changed(); s.Refresh(); }, "@x")), 8).M(0, 3, 0, 3));
         }
-        if (list.Count == 0) rows.Children.Add(Ui.Mute(Loc.T("Leer", "Empty"), 11.5));
-        var nk = new TextBox { Width = 130 }; var nv = new TextBox { Width = 130 };
+        if (list.Count == 0) rows.Children.Add(Ui.Mute(Loc.T("Keine Mod-Daten in diesem Charakter – nur Mods (BepInEx-Plugins) schreiben hier etwas hinein. Zum Testen unten einen Eintrag anlegen.",
+                                                              "No mod data in this character – only mods (BepInEx plugins) write data here. To try it, add an entry below."), 11.5, true));
+        var (nk, nkBox) = Hinted(Loc.T("Schlüssel (z. B. Mod-ID)", "Key (e.g. mod id)"), 150);
+        var (nv, nvBox) = Hinted(Loc.T("Wert", "Value"), 150);
+        void Add()
+        {
+            var k = (nk.Text ?? "").Trim();
+            if (k.Length == 0) { s.Toast(Loc.T("Zuerst einen Schlüssel eingeben (linkes Feld).", "Enter a key first (left field)."), true); nk.Focus(); return; }
+            list.RemoveAll(x => x.Key == k); list.Add(new(k, nv.Text ?? "")); s.Changed(); s.Refresh();
+            s.Toast(Loc.T("Hinzugefügt: ", "Added: ") + k);
+        }
+        Ui.OnEnter(nk, Add); Ui.OnEnter(nv, Add);
         var export = Ui.Ghost(Loc.T("Export", "Export"), () => Ui.SaveFile("custom_data.json", "JSON", "*.json", path =>
         {
             try { File.WriteAllText(path, CustomDataView.Export(list, title)); s.Toast(Loc.T("Exportiert: ", "Exported: ") + IOPath.GetFileName(path)); }
@@ -220,11 +230,17 @@ public sealed class CharacterPage : PageBase
         if (list.Count == 0) export.IsEnabled = false;
         return Ui.Card(Ui.Stack(Ui.Split(Ui.Text(title.ToUpper(Loc.Cur), 11, Ui.R("TextMute"), FontWeights.SemiBold), export).M(0, 0, 0, 4),
             Ui.Mute(Loc.T("Daten, die Mods im Charakter ablegen. Auge = lesbar anzeigen (JSON, Base64).", "Data mods store in the character. Eye = readable view (JSON, Base64)."), 11, true).M(0, 0, 0, 10), rows,
-            Ui.Row(nk.M(0, 0, 6, 0), nv.M(0, 0, 8, 0), Ui.Btn(Loc.T("Hinzufügen", "Add"), () =>
-            {
-                var k = (nk.Text ?? "").Trim(); if (k.Length == 0) return;
-                list.RemoveAll(x => x.Key == k); list.Add(new(k, nv.Text ?? "")); s.Changed(); s.Refresh();
-            }, "\uE710")).M(0, 8, 0, 0)));
+            Ui.Row(nkBox.M(0, 0, 6, 0), nvBox.M(0, 0, 8, 0), Ui.Btn(Loc.T("Hinzufügen", "Add"), Add, "\uE710")).M(0, 8, 0, 0)));
+    }
+
+    /// <summary>TextBox with a grey placeholder that hides while text is entered.</summary>
+    private static (TextBox Box, Grid Host) Hinted(string hint, double width)
+    {
+        var tb = new TextBox { Width = width };
+        var h = Ui.Mute(hint, 11.5); h.IsHitTestVisible = false; h.Margin = new Thickness(10, 0, 0, 0); h.VerticalAlignment = VerticalAlignment.Center;
+        var g = new Grid(); g.Children.Add(tb); g.Children.Add(h);
+        tb.TextChanged += (_, _) => Ui.Show(h, string.IsNullOrEmpty(tb.Text));
+        return (tb, g);
     }
 
     private static readonly Color[] SkinPresets = { Ui.Hex("#FFE0CC"), Ui.Hex("#F0C7A8"), Ui.Hex("#D9A27E"), Ui.Hex("#B57C57"), Ui.Hex("#8A5A3C"), Ui.Hex("#5E3B26"), Ui.Hex("#9E9E9E") };

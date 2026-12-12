@@ -43,7 +43,7 @@ public sealed class MainWindow : Window, Ui.IHost
 
     public MainWindow()
     {
-        Title = "Valheim – Savegame Editor v1.2";
+        Title = "Valheim – Savegame Editor v" + AppInfo.Version;
         Width = 1440; Height = 920; MinWidth = 1060; MinHeight = 660;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = Ui.R("Bg");
@@ -193,7 +193,7 @@ public sealed class MainWindow : Window, Ui.IHost
         _titleActions.Children.Add(Ui.Ghost("", Reload, "", Loc.T("Neu laden (F5)", "Reload (F5)")).M(0, 0, 8, 0));
         _titleActions.Children.Add(Ui.LangMenu().M(0, 0, 12, 0));
         _titleActions.Children.Add(Ui.Accent(Loc.T("Speichern", "Save"), SaveAll, "").Tip(Loc.T("Speichern (Strg+S) – legt vorher automatisch ein Backup an", "Save (Ctrl+S) – creates a backup first")));
-        _subTitle.Text = Loc.T("SAVEGAME-EDITOR  ·  v1.2", "SAVEGAME EDITOR  ·  v1.2");
+        _subTitle.Text = Loc.T("SAVEGAME-EDITOR", "SAVEGAME EDITOR") + "  ·  v" + AppInfo.Version;
         BuildFooter();
         UpdateStatus();
         UpdateGameStatus();
@@ -258,7 +258,7 @@ public sealed class MainWindow : Window, Ui.IHost
         ToolTip.SetTip(_pathText, Loc.T("Ordner öffnen", "Open folder"));
         bool dirty = _s.CharDirty || _s.WorldDirty;
         _statusRight.Text = (dirty ? Loc.T("● Ungespeicherte Änderungen   ·   ", "● Unsaved changes   ·   ") : "") +
-                            (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v1.2";
+                            (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v" + AppInfo.Version;
     }
 
     private void UpdateGameStatus()
@@ -277,6 +277,8 @@ public sealed class MainWindow : Window, Ui.IHost
 
     private void ShowPage(PageBase p, bool animate)
     {
+        // refreshing the same page (e.g. after "Add") keeps the scroll position
+        double keep = !animate && ReferenceEquals(_current, p) ? _scroll.Offset.Y : -1;
         _current = p;
         foreach (var rb in _nav.Children.OfType<RadioButton>()) rb.IsChecked = rb.Tag == p;
         var tag = Ui.Text("VALHEIM://" + p.GetType().Name.Replace("Page", "").ToUpperInvariant(), 10.5, Ui.R("Neon"), FontWeight.SemiBold);
@@ -296,6 +298,7 @@ public sealed class MainWindow : Window, Ui.IHost
         var root = Ui.Stack(header, body);
         _pageHost.Content = root;
         _scroll.Offset = new Vector(0, 0);
+        if (keep > 0) Dispatcher.UIThread.Post(() => _scroll.Offset = new Vector(0, keep), DispatcherPriority.Loaded);
         if (animate) Ui.FadeIn(root, 12);
         BuildFooter();
     }
@@ -535,6 +538,11 @@ public sealed class MainWindow : Window, Ui.IHost
                     rtb.Render(this);
                     rtb.Save(Path.Combine(dir, $"linux_{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png"));
                     if (max < 10) break;
+                }
+                if (_pages[i] is CharacterPage && _scroll.Offset.Y > 10)
+                {
+                    double before = _scroll.Offset.Y; _s.Refresh(); await Task.Delay(700);
+                    File.WriteAllText(Path.Combine(dir, $"linux_{Loc.Code}_refresh.txt"), $"before={before:0} after={_scroll.Offset.Y:0}");
                 }
             }
             if ((want == null || want.Contains(1)) && _s.Char?.Player is { } vp && vp.CustomData.Count > 0)

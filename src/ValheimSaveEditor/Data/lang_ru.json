@@ -525,7 +525,7 @@
  "Restored – please reload (F5)": "Восстановлено – перезагрузите (F5)",
  "Reveal all": "Открыть всё",
  "Reveal maps": "Открыть карты",
- "SAVEGAME EDITOR  ·  v1.1": "РЕДАКТОР СОХРАНЕНИЙ  ·  v1.1",
+ "SAVEGAME EDITOR": "РЕДАКТОР СОХРАНЕНИЙ",
  "SYSTEM": "СИСТЕМА",
  "Sacrificial stones": "Жертвенные камни",
  "Sailed: ": "Проплыто: ",
@@ -677,7 +677,7 @@
  "Use Power Yagluth": "Сила Яглута использована",
  "VIKING": "ВИКИНГ",
  "VISITED WORLDS": "ПОСЕЩЁННЫЕ МИРЫ",
- "Valheim Savegame Editor v1.1 – for Valheim 1.0.x. Unofficial fan tool, not affiliated with Iron Gate. Game graphics are only read locally from your installation.": "Valheim Savegame Editor v1.1 – для Valheim 1.0.x. Неофициальный фанатский инструмент, не связан с Iron Gate. Графика игры читается только локально из вашей установки.",
+ "Valheim Savegame Editor v{0} – for Valheim 1.0.x. Unofficial fan tool, not affiliated with Iron Gate. Game graphics are only read locally from your installation.": "Valheim Savegame Editor v{0} – для Valheim 1.0.x. Неофициальный фанатский инструмент, не связан с Iron Gate. Графика игры читается только локально из вашей установки.",
  "Valheim character": "Персонаж Valheim",
  "Valheim installation": "Установка Valheim",
  "Valheim installation not found – generic icons are used. You can pick the folder under “Backups & settings”.": "Установка Valheim не найдена – используются общие значки. Папку можно выбрать в разделе «Копии и настройки».",
@@ -747,5 +747,10 @@
  "Text": "Текст",
  "View / edit": "Просмотр / изменение",
  "binary": "двоичные данные",
- "{0} chars": "{0} симв."
+ "{0} chars": "{0} симв.",
+ "No mod data in this character – only mods (BepInEx plugins) write data here. To try it, add an entry below.": "В этом персонаже нет данных модов – их записывают только моды (плагины BepInEx). Чтобы попробовать, добавьте запись ниже.",
+ "Key (e.g. mod id)": "Ключ (напр. ID мода)",
+ "Value": "Значение",
+ "Enter a key first (left field).": "Сначала введите ключ (левое поле).",
+ "Added: ": "Добавлено: "
 }

@@ -137,6 +137,12 @@ public partial class MainWindow : Window, Ui.IHost
                     using (var fs = File.Create(Path.Combine(dir, $"{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png"))) enc.Save(fs);
                     if (PageScroll.ScrollableHeight < 10) break;
                 }
+                // self-test: refreshing the page (as "Add" does) must keep the scroll position
+                if (_pages[i] is CharacterPage && PageScroll.ScrollableHeight > 10)
+                {
+                    double before = PageScroll.VerticalOffset; _s.Refresh(); await Task.Delay(600); UpdateLayout();
+                    File.WriteAllText(Path.Combine(dir, $"{Loc.Code}_refresh.txt"), $"before={before:0} after={PageScroll.VerticalOffset:0}");
+                }
             }
             // custom data viewer (after the character page)
             if ((want == null || want.Contains(1)) && _s.Char?.Player is { } vp && vp.CustomData.Count > 0)
@@ -170,7 +176,7 @@ public partial class MainWindow : Window, Ui.IHost
         var save = Ui.Accent(Loc.T("Speichern", "Save"), SaveAll, "");
         save.ToolTip = Loc.T("Speichern (Strg+S) – legt vorher automatisch ein Backup an", "Save (Ctrl+S) – creates a backup first");
         TitleActions.Children.Add(save);
-        SubTitle.Text = Loc.T("SAVEGAME-EDITOR  ·  v1.2", "SAVEGAME EDITOR  ·  v1.2");
+        SubTitle.Text = Loc.T("SAVEGAME-EDITOR", "SAVEGAME EDITOR") + "  ·  v" + AppInfo.Version;
         BuildFooter();
         UpdateStatus();
         UpdateGameStatus();
@@ -236,7 +242,7 @@ public partial class MainWindow : Window, Ui.IHost
         PathText.ToolTip = Loc.T("Im Explorer zeigen", "Show in Explorer");
         bool dirty = _s.CharDirty || _s.WorldDirty;
         StatusRight.Text = (dirty ? Loc.T("● Ungespeicherte Änderungen   ·   ", "● Unsaved changes   ·   ") : "") +
-                           (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v1.2";
+                           (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v" + AppInfo.Version;
         BuildFooter();
     }
 
@@ -256,6 +262,8 @@ public partial class MainWindow : Window, Ui.IHost
 
     private void ShowPage(PageBase p, bool animate)
     {
+        // refreshing the same page (e.g. after "Add") keeps the scroll position
+        double keep = !animate && ReferenceEquals(_current, p) ? PageScroll.VerticalOffset : -1;
         _current = p;
         var tag = Ui.Text("VALHEIM://" + p.GetType().Name.Replace("Page", "").ToUpperInvariant(), 10.5, Ui.R("Neon"), FontWeights.SemiBold);
         tag.FontFamily = Ui.Mono;
@@ -275,6 +283,7 @@ public partial class MainWindow : Window, Ui.IHost
         var root = Ui.Stack(header, body);
         PageHost.Content = root;
         PageScroll.ScrollToTop();
+        if (keep > 0) Dispatcher.BeginInvoke(() => PageScroll.ScrollToVerticalOffset(keep), System.Windows.Threading.DispatcherPriority.Loaded);
         if (animate) Ui.FadeIn(root, 12);
         BuildFooter();
     }

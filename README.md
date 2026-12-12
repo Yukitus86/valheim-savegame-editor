@@ -4,7 +4,7 @@
 
 # ⚔️ Valheim – Savegame Editor
 
-**Release 1.2 · Windows & Linux / Steam Deck · English · Deutsch · Русский · for Valheim 1.0.x**
+**Release 1.2.1 · Windows & Linux / Steam Deck · English · Deutsch · Русский · for Valheim 1.0.x**
 
 [![release](https://img.shields.io/github/v/release/Yukitus86/valheim-savegame-editor?label=release&color=0078D6)](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/Yukitus86/valheim-savegame-editor/total?label=downloads&color=4c1)](https://github.com/Yukitus86/valheim-savegame-editor/releases)
@@ -70,8 +70,8 @@ Go to **[Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases
 
 | System | File | Size |
 |---|---|---|
-| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.2-Windows.zip` (contains one `.exe`) | ~54 MB |
-| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.2-Linux-x64.tar.gz` | ~41 MB |
+| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.2.1-Windows.zip` (contains one `.exe`) | ~54 MB |
+| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.2.1-Linux-x64.tar.gz` | ~41 MB |
 
 Nothing else needs to be installed – .NET is included in the single file.
 
@@ -90,9 +90,9 @@ Nothing else needs to be installed – .NET is included in the single file.
 > report whether it works.
 
 1. Steam Deck: switch to **Desktop Mode** (Power button → *Switch to Desktop*).
-2. Download `ValheimSaveEditor-v1.2-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
+2. Download `ValheimSaveEditor-v1.2.1-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
    ```bash
-   tar -xzf ValheimSaveEditor-v1.2-Linux-x64.tar.gz
+   tar -xzf ValheimSaveEditor-v1.2.1-Linux-x64.tar.gz
    ./ValheimSaveEditor
    ```
 3. If it doesn't start by double-click: right-click the file → *Properties → Permissions →* tick *Is executable*
@@ -253,11 +253,11 @@ Load the world once in the game – pins, positions and the fog brush work witho
 Requires the .NET 10 SDK.
 
 ```powershell
-.\publish.ps1 -Version 1.2                  # both editions
-.\publish.ps1 -Version 1.2 -Edition Linux   # only one
+.\publish.ps1 -Version 1.2.1                  # both editions
+.\publish.ps1 -Version 1.2.1 -Edition Linux   # only one
 ```
 
-Creates `release\v1.2\Windows\` (WPF single-file `.exe` + zip) and `release\v1.2\Linux\` (Avalonia single-file binary + `.tar.gz` + `.zip`).
+Creates `release\v1.2.1\Windows\` (WPF single-file `.exe` + zip) and `release\v1.2.1\Linux\` (Avalonia single-file binary + `.tar.gz` + `.zip`).
 `src/ValheimSaveEditor.Linux` shares the save code, game data and all pages with the Windows project.
 The embedded game database (item names in English/German, stacks, recipes, pieces, stations, world-modifier presets…) is generated from an
 installed Valheim with `tools\gen_gamedata.py`, `gen_extra.py`, `gen_custom.py`, `gen_zdo.py` (Python + UnityPy) and packed with `tools\pack.ps1`.
@@ -267,6 +267,11 @@ Russian game names come from the game's localisation via `tools\gen_ru.py` (→ 
 ---
 
 ## Changelog
+
+**1.2.1**
+- Custom data: *Add* no longer jumps to the top of the page (the page now keeps its scroll position after any change).
+- Labelled input fields (key / value), a hint when the key is missing, Enter adds the entry, clearer text when a character has no mod data.
+- Russian title bar and About text fixed.
 
 **1.2**
 - **Custom data viewer** for mod authors: readable view of the character's and items' custom data – pretty JSON,
@@ -313,7 +318,7 @@ Russian game names come from the game's localisation via `tools\gen_ru.py` (→ 
 
 <div align="center">
 
-**Release 1.2** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
+**Release 1.2.1** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
 No game files are included – icons are read from your own installation at runtime.
 
 </div>
