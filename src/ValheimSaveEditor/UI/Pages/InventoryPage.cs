@@ -186,8 +186,10 @@ public sealed class InventoryPage : PageBase
         foreach (var kv in it.Custom.ToList())
         {
             var key = kv.Key;
-            var k = Ui.Text(key, 11.5); k.FontFamily = Ui.Mono;
-            cust.Children.Add(Ui.Split(k, Ui.Row(Ui.TextField(kv.Value, v => { int i = it.Custom.FindIndex(x => x.Key == key); if (i >= 0) it.Custom[i] = new(key, v); s.Changed(); }, 160),
+            void Set(string v) { int i = it.Custom.FindIndex(x => x.Key == key); if (i >= 0) it.Custom[i] = new(key, v); s.Changed(); }
+            var k = Ui.Text(key, 11.5); k.FontFamily = Ui.Mono; k.TextTrimming = TextTrimming.CharacterEllipsis;
+            var view = Ui.Ghost("", () => Ui.ViewText(key, it.Custom.FirstOrDefault(x => x.Key == key).Value ?? "", v => { Set(v); Ch(); }), "@eye", Loc.T("Anzeigen / bearbeiten", "View / edit"));
+            cust.Children.Add(Ui.Split(k, Ui.Row(Ui.TextField(kv.Value, Set, 140), view,
                 Ui.Ghost("", () => { it.Custom.RemoveAll(x => x.Key == key); Ch(); }, "@x")), 8));
         }
         if (it.Custom.Count > 0) fields.Children.Add(Ui.Stack(Ui.Mute(Loc.T("EIGENE DATEN", "CUSTOM DATA"), 10.5).M(0, 8, 0, 0), cust));

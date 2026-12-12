@@ -9,9 +9,9 @@
     <AssemblyName>ValheimSaveEditor</AssemblyName>
     <RootNamespace>VSE</RootNamespace>
     <DefineConstants>$(DefineConstants);AVALONIA</DefineConstants>
-    <Version>1.1.0</Version>
-    <FileVersion>1.1.0.0</FileVersion>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <Version>1.2.0</Version>
+    <FileVersion>1.2.0.0</FileVersion>
+    <AssemblyVersion>1.2.0.0</AssemblyVersion>
     <Product>Valheim Savegame Editor</Product>
     <Copyright>Release 1.0</Copyright>
     <ApplicationIcon>..\ValheimSaveEditor\app.ico</ApplicationIcon>

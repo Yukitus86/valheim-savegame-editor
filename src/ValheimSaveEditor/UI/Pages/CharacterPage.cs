@@ -203,13 +203,23 @@ public sealed class CharacterPage : PageBase
         foreach (var kv in list.ToList())
         {
             var key = kv.Key;
-            var val = Ui.TextField(kv.Value, v => { int i = list.FindIndex(x => x.Key == key); if (i >= 0) list[i] = new(key, v); s.Changed(); }, 170);
-            var k = Ui.Text(key, 12); k.FontFamily = Ui.Mono;
-            rows.Children.Add(Ui.Split(k, Ui.Row(val, Ui.Ghost("", () => { list.RemoveAll(x => x.Key == key); s.Changed(); s.Refresh(); }, "@x")), 8).M(0, 2, 0, 2));
+            void Set(string v) { int i = list.FindIndex(x => x.Key == key); if (i >= 0) list[i] = new(key, v); s.Changed(); }
+            var val = Ui.TextField(kv.Value, Set, 150);
+            var k = Ui.Text(key, 12); k.FontFamily = Ui.Mono; k.TextTrimming = TextTrimming.CharacterEllipsis;
+            var left = Ui.Stack(k, Ui.Mute(CustomDataView.Summary(kv.Value), 10.5));
+            var view = Ui.Ghost("", () => Ui.ViewText(key, list.FirstOrDefault(x => x.Key == key).Value ?? "", v => { Set(v); s.Refresh(); }), "@eye", Loc.T("Anzeigen / bearbeiten", "View / edit"));
+            rows.Children.Add(Ui.Split(left, Ui.Row(val, view, Ui.Ghost("", () => { list.RemoveAll(x => x.Key == key); s.Changed(); s.Refresh(); }, "@x")), 8).M(0, 3, 0, 3));
         }
         if (list.Count == 0) rows.Children.Add(Ui.Mute(Loc.T("Leer", "Empty"), 11.5));
         var nk = new TextBox { Width = 130 }; var nv = new TextBox { Width = 130 };
-        return Ui.Card(Ui.Stack(Ui.Text(title.ToUpper(Loc.Cur), 11, Ui.R("TextMute"), FontWeights.SemiBold).M(0, 0, 0, 10), rows,
+        var export = Ui.Ghost(Loc.T("Export", "Export"), () => Ui.SaveFile("custom_data.json", "JSON", "*.json", path =>
+        {
+            try { File.WriteAllText(path, CustomDataView.Export(list, title)); s.Toast(Loc.T("Exportiert: ", "Exported: ") + IOPath.GetFileName(path)); }
+            catch (Exception ex) { s.Toast(ex.Message, true); }
+        }), "@download", Loc.T("Alle Einträge als JSON speichern (roh + dekodiert)", "Save all entries as JSON (raw + decoded)"));
+        if (list.Count == 0) export.IsEnabled = false;
+        return Ui.Card(Ui.Stack(Ui.Split(Ui.Text(title.ToUpper(Loc.Cur), 11, Ui.R("TextMute"), FontWeights.SemiBold), export).M(0, 0, 0, 4),
+            Ui.Mute(Loc.T("Daten, die Mods im Charakter ablegen. Auge = lesbar anzeigen (JSON, Base64).", "Data mods store in the character. Eye = readable view (JSON, Base64)."), 11, true).M(0, 0, 0, 10), rows,
             Ui.Row(nk.M(0, 0, 6, 0), nv.M(0, 0, 8, 0), Ui.Btn(Loc.T("Hinzufügen", "Add"), () =>
             {
                 var k = (nk.Text ?? "").Trim(); if (k.Length == 0) return;

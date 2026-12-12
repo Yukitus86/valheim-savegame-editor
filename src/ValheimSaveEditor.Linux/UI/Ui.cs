@@ -599,6 +599,8 @@ public static class Ui
         var p = fs.Count > 0 ? fs[0].TryGetLocalPath() : null; if (p != null) done(p);
     });
     public static void CopyText(string t) { try { _ = Top?.Clipboard?.SetTextAsync(t); } catch { } }
+    /// <summary>Custom data viewer; save == null makes it read-only.</summary>
+    public static void ViewText(string title, string raw, Action<string> save) => Dialog.TextViewer(title, raw, save);
     /// <summary>Open a folder in the file manager.</summary>
     public static void OpenPath(string path)
     {

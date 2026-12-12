@@ -563,6 +563,8 @@ public static class Ui
     /// <summary>Button dialog; index of the clicked button (0 = primary) or -1.</summary>
     public static void Choose(string title, string text, string[] buttons, Action<int> done) => done(Dialog.Choice(Application.Current.MainWindow, title, text, buttons));
     public static void CopyText(string t) { try { Clipboard.SetText(t); } catch { } }
+    /// <summary>Custom data viewer; save == null makes it read-only.</summary>
+    public static void ViewText(string title, string raw, Action<string> save) => Dialog.TextViewer(Application.Current.MainWindow, title, raw, save);
     /// <summary>Open a folder in the file manager.</summary>
     public static void OpenPath(string path) { try { System.Diagnostics.Process.Start("explorer.exe", path); } catch { } }
     /// <summary>Move a folder to the recycle bin.</summary>

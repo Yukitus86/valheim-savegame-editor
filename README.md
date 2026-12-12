@@ -4,7 +4,7 @@
 
 # ⚔️ Valheim – Savegame Editor
 
-**Release 1.1 · Windows & Linux / Steam Deck · English · Deutsch · Русский · for Valheim 1.0.x**
+**Release 1.2 · Windows & Linux / Steam Deck · English · Deutsch · Русский · for Valheim 1.0.x**
 
 [![release](https://img.shields.io/github/v/release/Yukitus86/valheim-savegame-editor?label=release&color=0078D6)](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/Yukitus86/valheim-savegame-editor/total?label=downloads&color=4c1)](https://github.com/Yukitus86/valheim-savegame-editor/releases)
@@ -70,8 +70,8 @@ Go to **[Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases
 
 | System | File | Size |
 |---|---|---|
-| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.1-Windows.zip` (contains one `.exe`) | ~54 MB |
-| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.1-Linux-x64.tar.gz` | ~41 MB |
+| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.2-Windows.zip` (contains one `.exe`) | ~54 MB |
+| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.2-Linux-x64.tar.gz` | ~41 MB |
 
 Nothing else needs to be installed – .NET is included in the single file.
 
@@ -90,9 +90,9 @@ Nothing else needs to be installed – .NET is included in the single file.
 > report whether it works.
 
 1. Steam Deck: switch to **Desktop Mode** (Power button → *Switch to Desktop*).
-2. Download `ValheimSaveEditor-v1.1-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
+2. Download `ValheimSaveEditor-v1.2-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
    ```bash
-   tar -xzf ValheimSaveEditor-v1.1-Linux-x64.tar.gz
+   tar -xzf ValheimSaveEditor-v1.2-Linux-x64.tar.gz
    ./ValheimSaveEditor
    ```
 3. If it doesn't start by double-click: right-click the file → *Properties → Permissions →* tick *Is executable*
@@ -129,7 +129,14 @@ vitals, up to three **active meals** with remaining time, **guardian power** and
 ![Character – more](docs/screenshots/character-more.jpg)
 
 Further down: inventory rows, valkyrie intro, cheat flag, rune texts, Hugin tips, **duplicate / export / import** the
-character file and an expert area for raw player keys and custom data.
+character file and an expert area for raw player keys and **custom data**.
+
+**Custom data viewer (1.2):** mods often store their own data in the character (key = the mod's id, value = any string).
+Each entry shows its type and size; the **eye** button opens a large viewer that pretty-prints JSON and decodes
+Base64 (also gzip / zlib packed) – switch to *Raw value* to edit, *Copy* to grab it, **Export** saves all entries
+(raw + decoded) as one `.json`. Item custom data in the inventory has the same viewer.
+
+![Custom data viewer](docs/screenshots/custom-data.jpg)
 
 ### Inventory
 ![Inventory](docs/screenshots/inventory.jpg)
@@ -246,11 +253,11 @@ Load the world once in the game – pins, positions and the fog brush work witho
 Requires the .NET 10 SDK.
 
 ```powershell
-.\publish.ps1 -Version 1.1                  # both editions
-.\publish.ps1 -Version 1.1 -Edition Linux   # only one
+.\publish.ps1 -Version 1.2                  # both editions
+.\publish.ps1 -Version 1.2 -Edition Linux   # only one
 ```
 
-Creates `release\v1.1\Windows\` (WPF single-file `.exe` + zip) and `release\v1.1\Linux\` (Avalonia single-file binary + `.tar.gz` + `.zip`).
+Creates `release\v1.2\Windows\` (WPF single-file `.exe` + zip) and `release\v1.2\Linux\` (Avalonia single-file binary + `.tar.gz` + `.zip`).
 `src/ValheimSaveEditor.Linux` shares the save code, game data and all pages with the Windows project.
 The embedded game database (item names in English/German, stacks, recipes, pieces, stations, world-modifier presets…) is generated from an
 installed Valheim with `tools\gen_gamedata.py`, `gen_extra.py`, `gen_custom.py`, `gen_zdo.py` (Python + UnityPy) and packed with `tools\pack.ps1`.
@@ -260,6 +267,11 @@ Russian game names come from the game's localisation via `tools\gen_ru.py` (→ 
 ---
 
 ## Changelog
+
+**1.2**
+- **Custom data viewer** for mod authors: readable view of the character's and items' custom data – pretty JSON,
+  Base64 / gzip decoding, type + size per entry, copy, edit raw value, export all as JSON.
+- Suggested by megapatato on Nexus Mods – thanks!
 
 **1.1**
 - New language: **Russian (Русский)** – the whole interface plus item, skill, biome and world-modifier names from the game's own translation.
@@ -301,7 +313,7 @@ Russian game names come from the game's localisation via `tools\gen_ru.py` (→ 
 
 <div align="center">
 
-**Release 1.1** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
+**Release 1.2** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
 No game files are included – icons are read from your own installation at runtime.
 
 </div>

@@ -1,5 +1,5 @@
 ############################################################################
-#  STEAM GUIDE – Valheim Save Editor 1.1 (English)
+#  STEAM GUIDE – Valheim Save Editor 1.2 (English)
 #  LIVE: https://steamcommunity.com/sharedfiles/filedetails/?id=3853690903  (posted 2026-12-10, public)
 #  To update: edit that guide – do not create a new one. Images there: previewid 49129837-49129847 = VSE_01-11.
 #  Lines starting with # are notes, do not copy them.
@@ -9,7 +9,7 @@
 ############################################################################
 
 # ===== TITLE =====
-Valheim Save Editor 1.1 – Character, Inventory, Skills, World Map, Bosses, Chests & Portals
+Valheim Save Editor 1.2 – Character, Inventory, Skills, World Map, Bosses, Chests & Portals
 
 # ===== DESCRIPTION =====
 Free save editor for Valheim 1.0 (Windows and Linux / Steam Deck). Edit your viking – inventory, skills, trophies, recipes, the real world map with teleport – and your world: bosses, world modifiers, chest contents, portals, tamed animals. Automatic backups, English, German and Russian.
@@ -126,7 +126,7 @@ Rings for health, stamina and eitr, deaths, kills, distance travelled, buildings
 [*]Name, body type, beard and hair style (with the game's names), skin and hair colour with presets and a small preview
 [*]Health, stamina, eitr and up to three [b]active meals[/b] with their remaining time
 [*][b]Guardian power[/b] (click a boss) and its cooldown
-[*]Further down: inventory rows (up to 9), valkyrie intro, rune texts, Hugin tips, [b]duplicate / export / import[/b] the character and an expert area for raw player keys
+[*]Further down: inventory rows (up to 9), valkyrie intro, rune texts, Hugin tips, [b]duplicate / export / import[/b] the character and an expert area for raw player keys and mod [b]custom data[/b] – the eye button shows it readable (JSON, Base64), Export saves it as .json
 [/list]
 
 [IMAGE: VSE_03_inventory.png]
@@ -273,6 +273,11 @@ The editor only touches the character and world files you edit, makes a backup b
 # SECTION 10 – title:
 Changelog & link
 ############################################################################
+
+[h1]Version 1.2[/h1]
+[list]
+[*]Custom data viewer for mod authors: readable JSON / Base64 (gzip) view of the character's and items' custom data, copy, edit, export as JSON
+[/list]
 
 [h1]Version 1.1[/h1]
 [list]

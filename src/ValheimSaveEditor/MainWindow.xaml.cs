@@ -110,6 +110,8 @@ public partial class MainWindow : Window, Ui.IHost
         Directory.CreateDirectory(dir);
         var want = only?.Split(',').Select(int.Parse).ToHashSet();
         var startLang = Loc.Current;
+        if (DemoDir != null && _s.Char?.Player is { } demoP) CustomDataView.AddDemoSamples(demoP.CustomData);
+        Toasts.Visibility = Visibility.Collapsed; // clean screenshots
         foreach (var lang in new[] { Lang.En, Lang.De, Lang.Ru })
         {
             Loc.Set(lang);
@@ -136,6 +138,20 @@ public partial class MainWindow : Window, Ui.IHost
                     if (PageScroll.ScrollableHeight < 10) break;
                 }
             }
+            // custom data viewer (after the character page)
+            if ((want == null || want.Contains(1)) && _s.Char?.Player is { } vp && vp.CustomData.Count > 0)
+            {
+                var kv = vp.CustomData.FirstOrDefault(x => x.Key == "example.skills"); if (kv.Key == null) kv = vp.CustomData[0];
+                var vw = Dialog.BuildTextViewer(this, kv.Key, kv.Value, _ => { });
+                vw.WindowStartupLocation = WindowStartupLocation.Manual; vw.Left = Left + 370; vw.Top = Top + 170;
+                vw.Show(); await Task.Delay(700); vw.UpdateLayout();
+                var vd = VisualTreeHelper.GetDpi(vw);
+                var vr = new System.Windows.Media.Imaging.RenderTargetBitmap((int)(vw.ActualWidth * vd.DpiScaleX), (int)(vw.ActualHeight * vd.DpiScaleY), 96 * vd.DpiScaleX, 96 * vd.DpiScaleY, PixelFormats.Pbgra32);
+                vr.Render(vw);
+                var ve = new System.Windows.Media.Imaging.PngBitmapEncoder(); ve.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(vr));
+                using (var fs = File.Create(Path.Combine(dir, $"{Loc.Code}_viewer.png"))) ve.Save(fs);
+                vw.Close();
+            }
         }
         Loc.Set(startLang);
         _s.CharDirty = _s.WorldDirty = false;
@@ -154,7 +170,7 @@ public partial class MainWindow : Window, Ui.IHost
         var save = Ui.Accent(Loc.T("Speichern", "Save"), SaveAll, "");
         save.ToolTip = Loc.T("Speichern (Strg+S) – legt vorher automatisch ein Backup an", "Save (Ctrl+S) – creates a backup first");
         TitleActions.Children.Add(save);
-        SubTitle.Text = Loc.T("SAVEGAME-EDITOR  ·  v1.1", "SAVEGAME EDITOR  ·  v1.1");
+        SubTitle.Text = Loc.T("SAVEGAME-EDITOR  ·  v1.2", "SAVEGAME EDITOR  ·  v1.2");
         BuildFooter();
         UpdateStatus();
         UpdateGameStatus();
@@ -220,7 +236,7 @@ public partial class MainWindow : Window, Ui.IHost
         PathText.ToolTip = Loc.T("Im Explorer zeigen", "Show in Explorer");
         bool dirty = _s.CharDirty || _s.WorldDirty;
         StatusRight.Text = (dirty ? Loc.T("● Ungespeicherte Änderungen   ·   ", "● Unsaved changes   ·   ") : "") +
-                           (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v1.1";
+                           (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v1.2";
         BuildFooter();
     }
 

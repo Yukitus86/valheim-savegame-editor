@@ -43,7 +43,7 @@ public sealed class MainWindow : Window, Ui.IHost
 
     public MainWindow()
     {
-        Title = "Valheim – Savegame Editor v1.1";
+        Title = "Valheim – Savegame Editor v1.2";
         Width = 1440; Height = 920; MinWidth = 1060; MinHeight = 660;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = Ui.R("Bg");
@@ -193,7 +193,7 @@ public sealed class MainWindow : Window, Ui.IHost
         _titleActions.Children.Add(Ui.Ghost("", Reload, "", Loc.T("Neu laden (F5)", "Reload (F5)")).M(0, 0, 8, 0));
         _titleActions.Children.Add(Ui.LangMenu().M(0, 0, 12, 0));
         _titleActions.Children.Add(Ui.Accent(Loc.T("Speichern", "Save"), SaveAll, "").Tip(Loc.T("Speichern (Strg+S) – legt vorher automatisch ein Backup an", "Save (Ctrl+S) – creates a backup first")));
-        _subTitle.Text = Loc.T("SAVEGAME-EDITOR  ·  v1.1", "SAVEGAME EDITOR  ·  v1.1");
+        _subTitle.Text = Loc.T("SAVEGAME-EDITOR  ·  v1.2", "SAVEGAME EDITOR  ·  v1.2");
         BuildFooter();
         UpdateStatus();
         UpdateGameStatus();
@@ -258,7 +258,7 @@ public sealed class MainWindow : Window, Ui.IHost
         ToolTip.SetTip(_pathText, Loc.T("Ordner öffnen", "Open folder"));
         bool dirty = _s.CharDirty || _s.WorldDirty;
         _statusRight.Text = (dirty ? Loc.T("● Ungespeicherte Änderungen   ·   ", "● Unsaved changes   ·   ") : "") +
-                            (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v1.1";
+                            (_loadedAt == default ? "" : Loc.T("Geladen ", "Loaded ") + _loadedAt.ToString("HH:mm:ss") + "   ·   ") + "v1.2";
     }
 
     private void UpdateGameStatus()
@@ -513,6 +513,7 @@ public sealed class MainWindow : Window, Ui.IHost
         Directory.CreateDirectory(dir);
         var want = only?.Split(',').Select(int.Parse).ToHashSet();
         var startLang = Loc.Current;
+        if (_s.Char?.Player is { } demoP && Environment.GetCommandLineArgs().Contains("--demo")) CustomDataView.AddDemoSamples(demoP.CustomData);
         foreach (var lang in new[] { Lang.En, Lang.De, Lang.Ru })
         {
             Loc.Set(lang);
@@ -535,6 +536,16 @@ public sealed class MainWindow : Window, Ui.IHost
                     rtb.Save(Path.Combine(dir, $"linux_{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png"));
                     if (max < 10) break;
                 }
+            }
+            if ((want == null || want.Contains(1)) && _s.Char?.Player is { } vp && vp.CustomData.Count > 0)
+            {
+                var kv = vp.CustomData.FirstOrDefault(x => x.Key == "example.skills"); if (kv.Key == null) kv = vp.CustomData[0];
+                var vw = Dialog.BuildTextViewer(kv.Key, kv.Value, _ => { }, out _);
+                vw.Show(this); await Task.Delay(800);
+                using var vr = new RenderTargetBitmap(new PixelSize((int)vw.Bounds.Width, (int)vw.Bounds.Height), new Vector(96, 96));
+                vr.Render(vw);
+                vr.Save(Path.Combine(dir, $"linux_{Loc.Code}_viewer.png"));
+                vw.Close();
             }
         }
         Loc.Set(startLang);

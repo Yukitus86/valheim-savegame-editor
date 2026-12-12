@@ -735,5 +735,17 @@
  "✓ DEFEATED": "✓ ПОБЕЖДЁН",
  "✦ Teleport": "✦ Телепорт",
  "📍 Pin": "📍 Метка",
- "🔍  Search (name or prefab)…": "🔍  Поиск (название или префаб)…"
+ "🔍  Search (name or prefab)…": "🔍  Поиск (название или префаб)…",
+ "Data mods store in the character. Eye = readable view (JSON, Base64).": "Данные, которые моды хранят в персонаже. Глаз = удобочитаемый вид (JSON, Base64).",
+ "Export": "Экспорт",
+ "Exported: ": "Экспортировано: ",
+ "Raw value": "Исходное значение",
+ "Raw value is editable": "Исходное значение можно изменить",
+ "Readable": "Читаемо",
+ "Save all entries as JSON (raw + decoded)": "Сохранить все записи как JSON (исходные + декодированные)",
+ "Save raw value": "Сохранить значение",
+ "Text": "Текст",
+ "View / edit": "Просмотр / изменение",
+ "binary": "двоичные данные",
+ "{0} chars": "{0} симв."
 }
