@@ -76,6 +76,7 @@ public sealed class MapPage : PageBase
         if (img != null && ws != null && img.Seed != ws.Seed) img = null;
 
         var view = new MapView(map, img) { Height = 660, Tool = _tool, BrushRadius = _radius };
+        Ui.FillHeight(view, 60, 520); // grows with the window (maximized / large screens)
         if (_shotZoom) { _shotZoom = false; var home = wd.Home; view.Loaded += (_, _) => Ui.Post(() => view.CenterOn(new Vec3(home.X + 250, 0, home.Z - 150), 1.05)); }
         var pct = Ui.Display("", 22, Ui.R("Accent"));
         void UpdPct() => pct.Text = map.ExploredFraction().ToString("P1", Loc.Cur);

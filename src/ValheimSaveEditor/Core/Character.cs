@@ -111,7 +111,10 @@ public sealed class Item
     public List<KeyValuePair<string, string>> Custom = new();
 
     public GameItem Info => GameDb.ItemByHash(Hash);
-    public string Prefab => Info?.Prefab ?? ("#" + Hash);
+    /// <summary>Prefab name; for mod items found via <see cref="ModItems"/>, else "#hash".</summary>
+    public string Prefab => Info?.Prefab ?? ModItems.Find(Hash)?.Name ?? ("#" + Hash);
+    /// <summary>Origin of an item that is not in the game database (null = vanilla or not found).</summary>
+    public ModItems.Hit Mod => Info == null ? ModItems.Find(Hash) : null;
     public Item Clone() { var c = (Item)MemberwiseClone(); c.Custom = new(Custom); return c; }
 }
 

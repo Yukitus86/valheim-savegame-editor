@@ -13,6 +13,7 @@ public sealed class InventoryPage : PageBase
     public override string Subtitle => Loc.T("Ziehen zum Verschieben · Klick zum Bearbeiten · rechts Gegenstände suchen und hinzufügen.", "Drag to move · click to edit · search and add items on the right.");
 
     private (int x, int y) _sel = (0, 0);
+    public void Select(int x, int y) => _sel = (x, y);
 
     public override UIElement Build(Session s)
     {
@@ -34,7 +35,7 @@ public sealed class InventoryPage : PageBase
                     var it = p.Inventory.FirstOrDefault(i => i.X == cx && i.Y == cy);
                     var b = Widgets.Slot(it, slot, _sel == (cx, cy));
                     b.Hand();
-                    if (it != null) b.Tip(Widgets.ItemTooltip(it.Info) ?? it.Prefab);
+                    if (it != null) b.Tip(Widgets.ItemTip(it));
                     if (cy >= p.InventoryRows) b.Opacity = 0.45;
                     Ui.OnClick(b, () => { _sel = (cx, cy); Rebuild(); });
                     Ui.DragSource(b, () => it == null ? null : (object)(cx, cy));
@@ -104,7 +105,7 @@ public sealed class InventoryPage : PageBase
                 foreach (var d in data)
                 {
                     var gi = GameDb.ItemByPrefab(d.Prefab);
-                    int hash = gi?.Hash ?? (d.Prefab.StartsWith("#") && int.TryParse(d.Prefab[1..], out var h) ? h : 0);
+                    int hash = gi?.Hash ?? (string.IsNullOrEmpty(d.Prefab) ? 0 : d.Prefab.StartsWith("#") ? (int.TryParse(d.Prefab[1..], out var h) ? h : 0) : Hashing.Stable(d.Prefab));
                     if (hash == 0) { skipped++; continue; }
                     var it = new Item { Hash = hash, Stack = d.Stack, Quality = d.Quality, X = d.X, Y = d.Y, Variant = d.Variant, Equipped = d.Equipped, WorldLevel = d.WorldLevel, PickedUp = true, Custom = (d.Custom ?? new()).Select(k => new KeyValuePair<string, string>(k.Key, k.Value)).ToList() };
                     it.Durability = d.Durability; p.Inventory.Add(it);
@@ -150,16 +151,17 @@ public sealed class InventoryPage : PageBase
         }
         var gi = it.Info;
         var head = Ui.Row(new Border { Child = Widgets.ItemIcon(gi, 64), Width = 76, Height = 76, CornerRadius = new CornerRadius(10), Background = Ui.Radial(Ui.Hex("#22324A"), Ui.Hex("#0C121B")), Margin = new Thickness(0, 0, 16, 0) },
-            Ui.Stack(Ui.Display(gi?.Name ?? Loc.T("Unbekannter Gegenstand", "Unknown item"), 22),
-                     Ui.Row(Ui.Chip(gi == null ? "?" : GameDb.CategoryName(gi.Category), Ui.AccentC, gi == null ? "@box" : GameDb.CategoryGlyph(gi.Category)).M(0, 0, 8, 0),
+            Ui.Stack(Ui.Display(gi?.Name ?? it.Mod?.Name ?? Loc.T("Unbekannter Gegenstand", "Unknown item"), 22),
+                     Ui.Row(gi != null ? Ui.Chip(GameDb.CategoryName(gi.Category), Ui.AccentC, GameDb.CategoryGlyph(gi.Category)).M(0, 0, 8, 0)
+                                       : Ui.Chip(Loc.T("Mod-Gegenstand", "Mod item"), Ui.NeonC, "@wand").M(0, 0, 8, 0),
                             Ui.Mute(it.Prefab, 11.5).M(0, 0, 0, 0)).M(0, 6, 0, 0),
-                     gi?.Desc is { Length: > 0 } d ? Ui.Mute(d, 11.5, true).M(0, 6, 0, 0) : null));
+                     gi?.Desc is { Length: > 0 } d ? Ui.Mute(d, 11.5, true).M(0, 6, 0, 0) : gi == null ? Widgets.ModInfo(it).M(0, 8, 0, 0) : null));
         var fields = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
         void Ch() { s.Changed(); rebuild(); }
 
         if ((gi?.MaxStack ?? 1) > 1 || it.Stack > 1)
             fields.Children.Add(Ui.SettingRow(Loc.T("Anzahl", "Stack"), Ui.Row(Ui.Num(it.Stack, v => { it.Stack = (int)v; Ch(); }, 1, Math.Max(gi?.MaxStack ?? 1, it.Stack), 0, 110).M(0, 0, 8, 0),
-                Ui.Btn(Loc.T("Max", "Max"), () => { it.Stack = gi.MaxStack; Ch(); })), Loc.T("Maximal ", "Maximum ") + (gi?.MaxStack ?? 1), "@stack"));
+                gi == null ? null : Ui.Btn(Loc.T("Max", "Max"), () => { it.Stack = gi.MaxStack; Ch(); })), gi == null ? null : Loc.T("Maximal ", "Maximum ") + gi.MaxStack, "@stack"));
         if ((gi?.MaxQuality ?? 1) > 1)
             fields.Children.Add(Ui.SettingRow(Loc.T("Qualitätsstufe", "Quality level"), Ui.Pips(it.Quality, gi.MaxQuality, Widgets.QualityColor(it.Quality), v =>
             {
@@ -190,7 +192,7 @@ public sealed class InventoryPage : PageBase
             var k = Ui.Text(key, 11.5); k.FontFamily = Ui.Mono; k.TextTrimming = TextTrimming.CharacterEllipsis;
             var view = Ui.Ghost("", () => Ui.ViewText(key, it.Custom.FirstOrDefault(x => x.Key == key).Value ?? "", v => { Set(v); Ch(); }), "@eye", Loc.T("Anzeigen / bearbeiten", "View / edit"));
             cust.Children.Add(Ui.Split(k, Ui.Row(Ui.TextField(kv.Value, Set, 140), view,
-                Ui.Ghost("", () => { it.Custom.RemoveAll(x => x.Key == key); Ch(); }, "@x")), 8));
+                Ui.Ghost("", () => { it.Custom.RemoveAll(x => x.Key == key); Ch(); }, "@x", Loc.T("Eintrag löschen", "Delete entry"))), 8));
         }
         if (it.Custom.Count > 0) fields.Children.Add(Ui.Stack(Ui.Mute(Loc.T("EIGENE DATEN", "CUSTOM DATA"), 10.5).M(0, 8, 0, 0), cust));
         var actions = Ui.Row(

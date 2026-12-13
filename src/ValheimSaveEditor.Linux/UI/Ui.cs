@@ -500,7 +500,7 @@ public static class Ui
 
     // ---------------- platform-neutral helpers (same API as the WPF build) ----------------
 
-    public interface IHost { void ChooseGameFolder(); }
+    public interface IHost { void ChooseGameFolder(); void ChooseModFolder(); }
     public static IHost Host { get; set; }
 
     public static void OnClick(Control e, Action a) => e.PointerReleased += (_, ev) => { if (ev.InitialPressMouseButton == MouseButton.Left) { a(); ev.Handled = true; } };
@@ -512,6 +512,28 @@ public static class Ui
     public static void Rotate(Control e, double deg) { e.RenderTransformOrigin = RelativePoint.Center; e.RenderTransform = new RotateTransform(deg); }
     public static object EventSource(Avalonia.Interactivity.RoutedEventArgs e) => e.Source;
     public static void Post(Action a) => Dispatcher.UIThread.Post(a);
+
+    /// <summary>Makes <paramref name="e"/> fill the visible page height below its top (at least <paramref name="min"/>), also after the window is resized.</summary>
+    public static void FillHeight(Control e, double bottom, double min)
+    {
+        ScrollViewer sv = null;
+        void Fit()
+        {
+            if (sv == null) return;
+            var pt = e.TranslatePoint(new Point(0, 0), sv);
+            if (pt == null) return;
+            double top = pt.Value.Y + sv.Offset.Y;
+            double h = Math.Max(min, Math.Floor(sv.Viewport.Height - top - bottom));
+            if (double.IsNaN(e.Height) || Math.Abs(h - e.Height) > 1) e.Height = h;
+        }
+        EventHandler<SizeChangedEventArgs> onSize = (_, _) => Fit();
+        e.AttachedToVisualTree += (_, _) =>
+        {
+            sv = Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<ScrollViewer>(e);
+            if (sv != null) { sv.SizeChanged -= onSize; sv.SizeChanged += onSize; Dispatcher.UIThread.Post(Fit, DispatcherPriority.Loaded); }
+        };
+        e.DetachedFromVisualTree += (_, _) => { if (sv != null) sv.SizeChanged -= onSize; sv = null; };
+    }
 
     public static void OnCommit(Control c, Action commit)
     {

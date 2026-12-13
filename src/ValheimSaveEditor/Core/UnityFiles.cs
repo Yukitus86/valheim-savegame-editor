@@ -262,22 +262,26 @@ public static class Bc7
     static int Ex(int v, int bits) { v <<= 8 - bits; return v | v >> bits; }
 }
 
-/// <summary>UnityFS asset bundle (LZ4 / uncompressed) → contained files.</summary>
+/// <summary>UnityFS asset bundle (LZ4 / LZMA / uncompressed) → contained files.</summary>
 public static class AssetBundle
 {
-    public static List<(string Path, byte[] Data)> Open(string fn)
+    public static List<(string Path, byte[] Data)> Open(string fn) => Open(File.ReadAllBytes(fn), 0);
+
+    /// <summary>Reads a bundle that starts at <paramref name="start"/> (bundles can be embedded in other files, e.g. mod DLLs).</summary>
+    public static List<(string Path, byte[] Data)> Open(byte[] b, int start)
     {
-        var b = File.ReadAllBytes(fn); int p = 0;
+        int p = start;
         string CS() { int s = p; while (b[p] != 0) p++; var r = Encoding.UTF8.GetString(b, s, p - s); p++; return r; }
         uint BE32() { uint v = (uint)(b[p] << 24 | b[p + 1] << 16 | b[p + 2] << 8 | b[p + 3]); p += 4; return v; }
         long BE64() { long v = 0; for (int i = 0; i < 8; i++) v = v << 8 | b[p++]; return v; }
         if (CS() != "UnityFS") throw new InvalidDataException("not UnityFS");
-        uint ver = BE32(); CS(); CS(); BE64(); uint cbi = BE32(), ubi = BE32(), flags = BE32();
-        if (ver >= 7) p = (p + 15) & ~15;
+        uint ver = BE32(); CS(); CS(); long total = BE64(); uint cbi = BE32(), ubi = BE32(), flags = BE32();
+        if (total <= 0 || start + total > b.Length) throw new InvalidDataException("bundle size");
+        if (ver >= 7) p = start + ((p - start + 15) & ~15);
         byte[] biRaw; int dataStart;
-        if ((flags & 0x80) != 0) { biRaw = b[(int)(b.Length - cbi)..]; dataStart = p; }
+        if ((flags & 0x80) != 0) { int end = (int)(start + total); biRaw = b[(int)(end - cbi)..end]; dataStart = p; }
         else { biRaw = b[p..(int)(p + cbi)]; p += (int)cbi; dataStart = p; }
-        if ((flags & 0x200) != 0) dataStart = (dataStart + 15) & ~15;
+        if ((flags & 0x200) != 0) dataStart = start + ((dataStart - start + 15) & ~15);
         var bi = Dec(biRaw, (int)ubi, (int)(flags & 0x3f));
         var file = b; b = bi; p = 16;
         int bc = (int)BE32(); var blocks = new List<(uint u, uint c, ushort f)>();
@@ -294,6 +298,7 @@ public static class AssetBundle
     private static byte[] Dec(byte[] src, int usize, int comp)
     {
         if (comp == 0) return src;
+        if (comp == 1) return Lzma.Decode(src, usize);
         if (comp != 2 && comp != 3) throw new NotSupportedException("bundle compression " + comp);
         var dst = new byte[usize]; int sp = 0, dp = 0;
         while (sp < src.Length)

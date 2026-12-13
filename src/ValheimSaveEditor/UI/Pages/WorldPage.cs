@@ -243,7 +243,7 @@ public sealed class WorldPage : PageBase
         var wrap = new WrapPanel();
         foreach (var k in list.ToList())
         {
-            var x = Ui.Ghost("", () => { list.Remove(k); s.WorldChanged(); s.Refresh(); }, "@x");
+            var x = Ui.Ghost("", () => { list.Remove(k); s.WorldChanged(); s.Refresh(); }, "@x", Loc.T("Schlüssel löschen", "Delete key"));
             x.Padding = new Thickness(3);
             var t = Ui.Text(k, 12); t.FontFamily = Ui.Mono;
             wrap.Children.Add(new Border { Child = Ui.Row(t, x.M(4, 0, 0, 0)), Padding = new Thickness(10, 2, 4, 2), Margin = new Thickness(0, 0, 6, 6), CornerRadius = new CornerRadius(12),

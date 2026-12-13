@@ -10,8 +10,8 @@ description.bbcode                    Beschreibung
 images\00_header_1300x372.png         Kopfbild (Header) der Mod-Seite
 images\01_thumbnail_1920x1080.png     Hauptbild / Vorschaubild (als ERSTES hochladen)
 images\02 … 15_*.png                  Screenshots für die Galerie (13 = deutsche, 14 = russische Oberfläche, 15 = Custom-Data-Viewer)
-..\release\v1.2.1\Windows\ValheimSaveEditor-v1.2.1-Windows.zip   Hauptdatei (~54 MB)
-..\release\v1.2.1\Linux\ValheimSaveEditor-v1.2.1-Linux-x64.zip   Optional "Valheim Save Editor (Linux - Steam Deck)" (~41 MB, Nexus erlaubt kein .tar.gz)
+..\release\v1.3\Windows\ValheimSaveEditor-v1.3-Windows.zip   Hauptdatei (~54 MB)
+..\release\v1.3\Linux\ValheimSaveEditor-v1.3-Linux-x64.zip   Optional "Valheim Save Editor (Linux - Steam Deck)" (~41 MB, Nexus erlaubt kein .tar.gz)
 
 In den Screenshots ist ein Demo-Spielstand ("Ragnar", Welt "Midgard") zu sehen –
 kein Benutzername, kein Konto-Pfad, keine Steam-ID.
@@ -20,13 +20,15 @@ Update 1.1 (Dez. 2026): die 1.0-Dateien liegen auf Nexus unter "Old versions",
 die 1.1-Dateien sind Main (Windows) und Optional (Linux).
 Update 1.2 (12. Dez. 2026): Custom-Data-Viewer; 1.1-Dateien ebenfalls nach "Old",
 Header-Bild zeigt jetzt "English · Deutsch · Русский".
-Update 1.2.1 (12. Dez. 2026): Fix "Hinzufügen" springt nach oben; 1.2-Dateien nach "Old".
+Update 1.2.1 (12. Dez. 2026): Fix "Hinzufügen" springt nach oben; 1.2-Dateien nach "Archived".
+Update 1.3 (13. Dez. 2026): Mod-Items (Name + Herkunfts-Mod), Viewer-Schließen-Button, Tooltips, Vortex-Hinweis;
+1.2.1-Dateien nach "Old".
 
 
 Seite 1 – Mod details
 ---------------------
 Mod name:        Valheim Save Editor
-Version:         1.2.1
+Version:         1.3
 Category:        Utilities
 Language:        English
 Adult content:   No
@@ -50,9 +52,9 @@ Seite 2 – Media
 
 Seite 3 – Files
 ---------------
-Datei:         release\v1.2.1\Windows\ValheimSaveEditor-v1.2.1-Windows.zip
+Datei:         release\v1.3\Windows\ValheimSaveEditor-v1.3-Windows.zip
 Name:          Valheim Save Editor (Windows)
-Version:       1.2.1
+Version:       1.3
 Category:      Main Files
 Description:   Windows 10/11 x64. Unzip anywhere and run ValheimSaveEditor.exe. Close Valheim before saving.
 Häkchen:       "Remove the mod manager download button" setzen

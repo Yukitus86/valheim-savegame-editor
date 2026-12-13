@@ -80,9 +80,10 @@ public static class Dialog
         var tabs = Ui.Row(tRead.M(0, 0, 6, 0), tRaw);
         if (!view.Decoded) tabs.Visibility = Visibility.Collapsed;
 
-        var close = Ui.Ghost("", () => w.Close(), "", Loc.T("Schließen", "Close"));
+        var close = Ui.Ghost("", () => w.Close(), "@x", Loc.T("Schließen (Esc)", "Close (Esc)"));
         var copy = Ui.Btn(Loc.T("Kopieren", "Copy"), () => Ui.CopyText(showRaw ? rawBox.Text : readable.Text), "@layers");
         var foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        foot.Children.Add(Ui.Btn(Loc.T("Schließen", "Close"), () => w.Close(), "@x").M(0, 0, 8, 0));
         foot.Children.Add(copy);
         if (save != null) foot.Children.Add(Ui.Accent(Loc.T("Rohwert speichern", "Save raw value"), () => { save(rawBox.Text); w.Close(); }, "@download").M(8, 0, 0, 0));
 

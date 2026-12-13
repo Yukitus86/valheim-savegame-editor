@@ -4,7 +4,7 @@
 #   Linux\ValheimSaveEditor                             (Avalonia, self-contained single file, linux-x64)
 #   Linux\ValheimSaveEditor-v<version>-Linux-x64.tar.gz
 # -Edition Windows|Linux builds only that one and leaves the other folder alone.
-param([string]$Version = "1.2.1", [ValidateSet('All', 'Windows', 'Linux')][string]$Edition = 'All')
+param([string]$Version = "1.3", [ValidateSet('All', 'Windows', 'Linux')][string]$Edition = 'All')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 

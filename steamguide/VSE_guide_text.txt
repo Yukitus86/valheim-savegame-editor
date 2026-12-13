@@ -1,5 +1,5 @@
 ############################################################################
-#  STEAM GUIDE – Valheim Save Editor 1.2.1 (English)
+#  STEAM GUIDE – Valheim Save Editor 1.3 (English)
 #  LIVE: https://steamcommunity.com/sharedfiles/filedetails/?id=3853690903  (posted 2026-12-10, public)
 #  To update: edit that guide – do not create a new one. Images there: previewid 49129837-49129847 = VSE_01-11.
 #  Lines starting with # are notes, do not copy them.
@@ -9,7 +9,7 @@
 ############################################################################
 
 # ===== TITLE =====
-Valheim Save Editor 1.2.1 – Character, Inventory, Skills, World Map, Bosses, Chests & Portals
+Valheim Save Editor 1.3 – Character, Inventory, Skills, World Map, Bosses, Chests & Portals
 
 # ===== DESCRIPTION =====
 Free save editor for Valheim 1.0 (Windows and Linux / Steam Deck). Edit your viking – inventory, skills, trophies, recipes, the real world map with teleport – and your world: bosses, world modifiers, chest contents, portals, tamed animals. Automatic backups, English, German and Russian.
@@ -138,6 +138,7 @@ Rings for health, stamina and eitr, deaths, kills, distance travelled, buildings
 [*]The browser on the right has all [b]994 items[/b] with search and categories: [b]click[/b] adds one, [b]Shift+click[/b] a full stack
 [*][b]Repair all, Fill stacks, Max quality, Sort, Clear[/b]
 [*][b]Save loadout / Load loadout[/b] – move a whole set of gear to another character
+[*][b]Mod items[/b] show their name and the mod they come from – the editor searches your installed mods (BepInEx, Vortex, r2modman, Thunderstore, Gale)
 [/list]
 The top row is your hotbar (1–8); dimmed rows are outside your current inventory size.
 
@@ -273,6 +274,13 @@ The editor only touches the character and world files you edit, makes a backup b
 # SECTION 10 – title:
 Changelog & link
 ############################################################################
+
+[h1]Version 1.3[/h1]
+[list]
+[*]Mod items: items added by mods show their name and the mod they come from (instead of "Unknown item")
+[*]Custom data viewer: visible close button, hover text on the delete buttons
+[*]Map grows with the window when maximized; "Add" button no longer cut off in German / Russian
+[/list]
 
 [h1]Version 1.2.1[/h1]
 [list]

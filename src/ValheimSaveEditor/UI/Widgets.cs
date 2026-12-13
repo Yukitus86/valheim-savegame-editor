@@ -75,6 +75,31 @@ public static class Widgets
         return border;
     }
 
+    /// <summary>Tooltip for a slot: game data, or name and origin of a mod item.</summary>
+    public static string ItemTip(Item it)
+    {
+        var t = ItemTooltip(it.Info); if (t != null) return t;
+        var m = it.Mod;
+        if (m != null) return m.Name + "\n" + Loc.T("Mod-Gegenstand", "Mod item") + "  ·  " + m.Mod;
+        return it.Prefab + "\n" + Loc.T("Nicht in der Spieldatenbank – vermutlich aus einem Mod.", "Not in the game database – probably from a mod.");
+    }
+
+    /// <summary>Where an unknown (mod) item comes from, or why that is not known.</summary>
+    public static FrameworkElement ModInfo(Item it)
+    {
+        var m = it.Mod;
+        if (m != null)
+            return Ui.Row(Ui.Icon("@wand", 13, Ui.R("Neon")).M(0, 0, 6, 0), Ui.Mute(Loc.F("Aus dem Mod „{0}“  ·  {1}", "From the mod “{0}”  ·  {1}", m.Mod, m.File), 11.5, true));
+        if (!ModItems.Searched(it.Hash))
+            return Ui.Mute(Loc.T("Installierte Mods werden durchsucht…", "Searching installed mods…"), 11.5, true);
+        int n = ModItems.LastRoots.Count;
+        return Ui.Stack(
+            Ui.Mute(n == 0
+                ? Loc.T("Nicht in der Spieldatenbank – vermutlich aus einem Mod. Kein Mod-Ordner (BepInEx) gefunden.", "Not in the game database – probably from a mod. No mod folder (BepInEx) found.")
+                : Loc.F("Nicht in der Spieldatenbank und in keinem installierten Mod gefunden ({0} Plugin-Ordner durchsucht).", "Not in the game database and not found in any installed mod ({0} plugin folders searched).", n), 11.5, true),
+            Ui.Row(Ui.Btn(Loc.T("Mod-Ordner wählen…", "Choose mod folder…"), () => Ui.Host?.ChooseModFolder(), "@folder")).M(0, 8, 0, 0));
+    }
+
     public static string ItemTooltip(GameItem gi)
     {
         if (gi == null) return null;

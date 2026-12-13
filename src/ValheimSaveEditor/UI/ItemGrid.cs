@@ -39,7 +39,7 @@ public sealed class ItemGrid : StackPanel
                 var it = _items.FirstOrDefault(i => i.X == cx && i.Y == cy);
                 var b = Widgets.Slot(it, Slot, _sel == (cx, cy));
                 b.Hand();
-                if (it != null) b.Tip(Widgets.ItemTooltip(it.Info) ?? it.Prefab);
+                if (it != null) b.Tip(Widgets.ItemTip(it));
                 Ui.OnClick(b, () => { _sel = (cx, cy); Rebuild(); });
                 Ui.DragSource(b, () => it == null ? null : (object)(cx, cy));
                 Ui.DropTarget(b, data =>
@@ -73,6 +73,7 @@ public sealed class ItemGrid : StackPanel
         var info = it.Info;
         var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
         row.Children.Add(Ui.Row(Widgets.ItemIcon(info, 34).M(0, 0, 8, 0), Ui.Text(info?.Name ?? it.Prefab, 13.5, null, FontWeights.SemiBold)).M(0, 0, 16, 6));
+        if (info == null) row.Children.Add(Widgets.ModInfo(it).M(0, 0, 16, 6));
         if ((info?.MaxStack ?? 1) > 1)
             row.Children.Add(Ui.Row(Ui.Mute(Loc.T("Anzahl ", "Stack "), 11.5), Ui.Num(it.Stack, v => { it.Stack = (int)v; Changed(); }, 1, Math.Max(info.MaxStack, it.Stack), 0, 90),
                 Ui.Btn("Max", () => { it.Stack = info.MaxStack; Changed(); }).M(4, 0, 0, 0)).M(0, 0, 16, 6));

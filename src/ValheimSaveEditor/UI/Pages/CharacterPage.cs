@@ -186,15 +186,15 @@ public sealed class CharacterPage : PageBase
         var wrap = new WrapPanel();
         foreach (var k in list.ToList())
         {
-            var x = Ui.Ghost("", () => { list.Remove(k); s.Changed(); s.Refresh(); }, "@x"); x.Padding = new Thickness(3);
+            var x = Ui.Ghost("", () => { list.Remove(k); s.Changed(); s.Refresh(); }, "@x", Loc.T("Schlüssel löschen", "Delete key")); x.Padding = new Thickness(3);
             var t = Ui.Text(k, 12); t.FontFamily = Ui.Mono;
             wrap.Children.Add(new Border { Child = Ui.Row(t, x.M(4, 0, 0, 0)), Padding = new Thickness(10, 2, 4, 2), Margin = new Thickness(0, 0, 6, 6), CornerRadius = new CornerRadius(12), Background = Ui.B(Ui.Hex("#111A27")), BorderBrush = Ui.B(Ui.Hex("#22324A")), BorderThickness = new Thickness(1) });
         }
         if (list.Count == 0) wrap.Children.Add(Ui.Mute(Loc.T("Leer", "Empty"), 11.5));
-        var add = new TextBox { Width = 200 };
+        var add = new TextBox { MinWidth = 80 };
         void Add() { var v = (add.Text ?? "").Trim(); if (v.Length > 0 && !list.Contains(v)) { list.Add(v); s.Changed(); s.Refresh(); } }
         Ui.OnEnter(add, Add);
-        return Ui.Card(Ui.Stack(Ui.Text(title.ToUpper(Loc.Cur), 11, Ui.R("TextMute"), FontWeights.SemiBold), Ui.Mute(hint, 11).M(0, 2, 0, 10), wrap, Ui.Row(add.M(0, 0, 8, 0), Ui.Btn(Loc.T("Hinzufügen", "Add"), Add, "\uE710")).M(0, 6, 0, 0)));
+        return Ui.Card(Ui.Stack(Ui.Text(title.ToUpper(Loc.Cur), 11, Ui.R("TextMute"), FontWeights.SemiBold), Ui.Mute(hint, 11).M(0, 2, 0, 10), wrap, Ui.Columns((add.M(0, 0, 8, 0), 1), (Ui.Btn(Loc.T("Hinzufügen", "Add"), Add, "\uE710"), 0)).M(0, 6, 0, 0)));
     }
 
     public static UIElement PairEditor(Session s, string title, List<KeyValuePair<string, string>> list)
@@ -208,12 +208,12 @@ public sealed class CharacterPage : PageBase
             var k = Ui.Text(key, 12); k.FontFamily = Ui.Mono; k.TextTrimming = TextTrimming.CharacterEllipsis;
             var left = Ui.Stack(k, Ui.Mute(CustomDataView.Summary(kv.Value), 10.5));
             var view = Ui.Ghost("", () => Ui.ViewText(key, list.FirstOrDefault(x => x.Key == key).Value ?? "", v => { Set(v); s.Refresh(); }), "@eye", Loc.T("Anzeigen / bearbeiten", "View / edit"));
-            rows.Children.Add(Ui.Split(left, Ui.Row(val, view, Ui.Ghost("", () => { list.RemoveAll(x => x.Key == key); s.Changed(); s.Refresh(); }, "@x")), 8).M(0, 3, 0, 3));
+            rows.Children.Add(Ui.Split(left, Ui.Row(val, view, Ui.Ghost("", () => { list.RemoveAll(x => x.Key == key); s.Changed(); s.Refresh(); }, "@x", Loc.T("Eintrag löschen", "Delete entry"))), 8).M(0, 3, 0, 3));
         }
         if (list.Count == 0) rows.Children.Add(Ui.Mute(Loc.T("Keine Mod-Daten in diesem Charakter – nur Mods (BepInEx-Plugins) schreiben hier etwas hinein. Zum Testen unten einen Eintrag anlegen.",
                                                               "No mod data in this character – only mods (BepInEx plugins) write data here. To try it, add an entry below."), 11.5, true));
-        var (nk, nkBox) = Hinted(Loc.T("Schlüssel (z. B. Mod-ID)", "Key (e.g. mod id)"), 150);
-        var (nv, nvBox) = Hinted(Loc.T("Wert", "Value"), 150);
+        var (nk, nkBox) = Hinted(Loc.T("Schlüssel (z. B. Mod-ID)", "Key (e.g. mod id)"));
+        var (nv, nvBox) = Hinted(Loc.T("Wert", "Value"));
         void Add()
         {
             var k = (nk.Text ?? "").Trim();
@@ -230,14 +230,14 @@ public sealed class CharacterPage : PageBase
         if (list.Count == 0) export.IsEnabled = false;
         return Ui.Card(Ui.Stack(Ui.Split(Ui.Text(title.ToUpper(Loc.Cur), 11, Ui.R("TextMute"), FontWeights.SemiBold), export).M(0, 0, 0, 4),
             Ui.Mute(Loc.T("Daten, die Mods im Charakter ablegen. Auge = lesbar anzeigen (JSON, Base64).", "Data mods store in the character. Eye = readable view (JSON, Base64)."), 11, true).M(0, 0, 0, 10), rows,
-            Ui.Row(nkBox.M(0, 0, 6, 0), nvBox.M(0, 0, 8, 0), Ui.Btn(Loc.T("Hinzufügen", "Add"), Add, "\uE710")).M(0, 8, 0, 0)));
+            Ui.Columns((nkBox.M(0, 0, 6, 0), 1), (nvBox.M(0, 0, 8, 0), 1), (Ui.Btn(Loc.T("Hinzufügen", "Add"), Add, "\uE710"), 0)).M(0, 8, 0, 0)));
     }
 
     /// <summary>TextBox with a grey placeholder that hides while text is entered.</summary>
-    private static (TextBox Box, Grid Host) Hinted(string hint, double width)
+    private static (TextBox Box, Grid Host) Hinted(string hint)
     {
-        var tb = new TextBox { Width = width };
-        var h = Ui.Mute(hint, 11.5); h.IsHitTestVisible = false; h.Margin = new Thickness(10, 0, 0, 0); h.VerticalAlignment = VerticalAlignment.Center;
+        var tb = new TextBox { MinWidth = 60 };
+        var h = Ui.Mute(hint, 11.5); h.TextTrimming = TextTrimming.CharacterEllipsis; h.IsHitTestVisible = false; h.Margin = new Thickness(10, 0, 0, 0); h.VerticalAlignment = VerticalAlignment.Center;
         var g = new Grid(); g.Children.Add(tb); g.Children.Add(h);
         tb.TextChanged += (_, _) => Ui.Show(h, string.IsNullOrEmpty(tb.Text));
         return (tb, g);

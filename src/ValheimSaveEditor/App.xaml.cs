@@ -32,6 +32,8 @@ public sealed class Prefs
     public string LastCharacter { get; set; }
     public string LastWorld { get; set; }
     public string GameDir { get; set; }
+    /// <summary>Extra folders searched for mod items (BepInEx\plugins or a mod manager profile).</summary>
+    public List<string> ModDirs { get; set; } = new();
     public bool Maximized { get; set; }
 
     private static string FilePath => Path.Combine(Core.SavePaths.EditorDataDir, "prefs.json");

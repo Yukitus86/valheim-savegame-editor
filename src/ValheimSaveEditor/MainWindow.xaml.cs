@@ -64,6 +64,10 @@ public partial class MainWindow : Window, Ui.IHost
         _gameTimer.Start();
 
         if (Prefs.Current.Maximized) WindowState = WindowState.Maximized;
+        ModItems.PreferredGameDir = Prefs.Current.GameDir;
+        ModItems.ExtraDirs.AddRange(Prefs.Current.ModDirs ?? new());
+        if (DemoDir != null) { ModItems.OnlyExtraDirs = true; ModItems.ExtraDirs.Clear(); ModItems.ExtraDirs.Add(Path.Combine(DemoDir, "mods")); }
+        ModItems.Changed += () => Dispatcher.BeginInvoke(() => { if (_s.Char != null) ShowPage(_current, false); });
         GameAssets.Changed += () => Dispatcher.BeginInvoke(() =>
         {
             Ui.ResetImages();
@@ -97,20 +101,64 @@ public partial class MainWindow : Window, Ui.IHost
         if (dlg.ShowDialog(this) != true) return;
         if (GameAssets.FindGameDir(dlg.FolderName) == null) { Toast(Loc.T("Dort wurde Valheim nicht gefunden.", "Valheim was not found there."), true); return; }
         Prefs.Current.GameDir = dlg.FolderName; Prefs.Current.Save();
+        ModItems.PreferredGameDir = dlg.FolderName; ModItems.Rescan();
         _assetsTask = Task.Run(() => GameAssets.Load(Prefs.Current.GameDir));
         Toast(Loc.T("Spielsymbole werden geladen…", "Loading game icons…"));
+    }
+
+    public void ChooseModFolder()
+    {
+        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = Loc.T("Mod-Ordner wählen (BepInEx\\plugins oder Mod-Manager-Profil)", "Choose mod folder (BepInEx\\plugins or mod manager profile)") };
+        if (dlg.ShowDialog(this) != true) return;
+        AddModFolder(dlg.FolderName);
+    }
+
+    private void AddModFolder(string path)
+    {
+        Prefs.Current.ModDirs ??= new();
+        if (!Prefs.Current.ModDirs.Contains(path, StringComparer.OrdinalIgnoreCase)) { Prefs.Current.ModDirs.Add(path); Prefs.Current.Save(); }
+        if (!ModItems.ExtraDirs.Contains(path, StringComparer.OrdinalIgnoreCase)) ModItems.ExtraDirs.Add(path);
+        ModItems.Rescan();
+        Toast(Loc.T("Mod-Ordner wird durchsucht…", "Searching mod folder…"));
+        ShowPage(_current, false);
+    }
+
+    /// <summary>Screenshots: puts items of the demo mod folder (demo\mods) into the inventory and selects the first.</summary>
+    private async Task AddDemoModItems(PlayerData p)
+    {
+        if (DemoDir == null || !Directory.Exists(Path.Combine(DemoDir, "mods"))) return;
+        int rows = Math.Max(p.InventoryRows, 4), slot = 0;
+        (int, int)? first = null;
+        foreach (var name in new[] { "DemoQuiver_Mod", "DemoLantern_Mod", "Unknown_NoSuchMod" })
+        {
+            while (slot < rows * 8 && p.Inventory.Any(i => i.X == slot % 8 && i.Y == slot / 8)) slot++;
+            if (slot >= rows * 8) break;
+            p.Inventory.Add(new Item { Hash = Hashing.Stable(name), Stack = 3, X = slot % 8, Y = slot / 8, PickedUp = true });
+            first ??= (slot % 8, slot / 8);
+            ModItems.Find(Hashing.Stable(name));
+        }
+        if (first is { } f) foreach (var ip in _pages.OfType<InventoryPage>()) ip.Select(f.Item1, f.Item2);
+        for (int i = 0; i < 100 && ModItems.Scanning; i++) await Task.Delay(100);
+    }
+
+    /// <summary>Screenshot window size: 1600x1000, or --size WxH.</summary>
+    private static (double, double) ShotSize()
+    {
+        var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "--size");
+        if (i >= 0 && i + 1 < a.Length && a[i + 1].Split('x') is [var w, var h] && double.TryParse(w, out var W) && double.TryParse(h, out var H)) return (W, H);
+        return (1600, 1000);
     }
 
     /// <summary>Developer self-test: renders pages to PNG and exits (--shots &lt;dir&gt; [page,page]).</summary>
     private async Task Shots(string dir, string only)
     {
         await _assetsTask;
-        WindowState = WindowState.Normal; Width = 1600; Height = 1000; Left = 20; Top = 20;
+        WindowState = WindowState.Normal; (Width, Height) = ShotSize(); Left = 20; Top = 20;
         await Task.Delay(500);
         Directory.CreateDirectory(dir);
         var want = only?.Split(',').Select(int.Parse).ToHashSet();
         var startLang = Loc.Current;
-        if (DemoDir != null && _s.Char?.Player is { } demoP) CustomDataView.AddDemoSamples(demoP.CustomData);
+        if (DemoDir != null && _s.Char?.Player is { } demoP) { CustomDataView.AddDemoSamples(demoP.CustomData); await AddDemoModItems(demoP); }
         Toasts.Visibility = Visibility.Collapsed; // clean screenshots
         foreach (var lang in new[] { Lang.En, Lang.De, Lang.Ru })
         {

@@ -475,7 +475,7 @@ public static class Ui
     public static readonly FontFamily Mono = new("Cascadia Mono, Consolas");
 
     /// <summary>Things pages may ask of the main window.</summary>
-    public interface IHost { void ChooseGameFolder(); }
+    public interface IHost { void ChooseGameFolder(); void ChooseModFolder(); }
     public static IHost Host { get; set; }
 
     public static void OnClick(UIElement e, Action a) => e.MouseLeftButtonUp += (_, ev) => { a(); ev.Handled = true; };
@@ -487,6 +487,32 @@ public static class Ui
     public static void Rotate(FrameworkElement e, double deg) { e.RenderTransformOrigin = new Point(0.5, 0.5); e.RenderTransform = new RotateTransform(deg); }
     public static object EventSource(RoutedEventArgs e) => e.OriginalSource;
     public static void Post(Action a) => Application.Current.Dispatcher.BeginInvoke(a);
+
+    /// <summary>Makes <paramref name="e"/> fill the visible page height below its top (at least <paramref name="min"/>), also after the window is resized.</summary>
+    public static void FillHeight(FrameworkElement e, double bottom, double min)
+    {
+        ScrollViewer sv = null;
+        void Fit()
+        {
+            if (sv == null || !e.IsLoaded) return;
+            try
+            {
+                double top = e.TransformToAncestor(sv).Transform(new Point(0, 0)).Y + sv.VerticalOffset;
+                double h = Math.Max(min, Math.Floor(sv.ViewportHeight - top - bottom));
+                if (Math.Abs(h - e.Height) > 1 || double.IsNaN(e.Height)) e.Height = h;
+            }
+            catch { }
+        }
+        SizeChangedEventHandler onSize = (_, _) => Fit();
+        e.Loaded += (_, _) =>
+        {
+            DependencyObject p = VisualTreeHelper.GetParent(e);
+            while (p != null && p is not ScrollViewer) p = VisualTreeHelper.GetParent(p);
+            sv = p as ScrollViewer;
+            if (sv != null) { sv.SizeChanged -= onSize; sv.SizeChanged += onSize; e.Dispatcher.BeginInvoke(Fit, System.Windows.Threading.DispatcherPriority.Loaded); }
+        };
+        e.Unloaded += (_, _) => { if (sv != null) sv.SizeChanged -= onSize; sv = null; };
+    }
 
     /// <summary>Commit a text box on focus loss or Enter.</summary>
     public static void OnCommit(Control c, Action commit)

@@ -4,7 +4,7 @@
 
 # ⚔️ Valheim – Savegame Editor
 
-**Release 1.2.1 · Windows & Linux / Steam Deck · English · Deutsch · Русский · for Valheim 1.0.x**
+**Release 1.3 · Windows & Linux / Steam Deck · English · Deutsch · Русский · for Valheim 1.0.x**
 
 [![release](https://img.shields.io/github/v/release/Yukitus86/valheim-savegame-editor?label=release&color=0078D6)](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/Yukitus86/valheim-savegame-editor/total?label=downloads&color=4c1)](https://github.com/Yukitus86/valheim-savegame-editor/releases)
@@ -70,8 +70,8 @@ Go to **[Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases
 
 | System | File | Size |
 |---|---|---|
-| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.2.1-Windows.zip` (contains one `.exe`) | ~54 MB |
-| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.2.1-Linux-x64.tar.gz` | ~41 MB |
+| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.3-Windows.zip` (contains one `.exe`) | ~54 MB |
+| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.3-Linux-x64.tar.gz` | ~41 MB |
 
 Nothing else needs to be installed – .NET is included in the single file.
 
@@ -82,6 +82,12 @@ Nothing else needs to be installed – .NET is included in the single file.
 3. If Windows SmartScreen shows *“Windows protected your PC”*: click **More info → Run anyway**
    (the file is not code-signed – that is normal for free fan tools).
 
+### Vortex (optional)
+
+You can also manage the editor with **Vortex**: add the zip as a mod and set its **mod type to “Engine Injector”** –
+Vortex then puts it into the game folder, where it does not get in the way of BepInEx. Add `ValheimSaveEditor.exe`
+as a **tool** on the Vortex dashboard to start it with one click and let Vortex check for updates. (Tip from megapatato – thanks!)
+
 ### Linux / Steam Deck
 
 > [!WARNING]
@@ -90,9 +96,9 @@ Nothing else needs to be installed – .NET is included in the single file.
 > report whether it works.
 
 1. Steam Deck: switch to **Desktop Mode** (Power button → *Switch to Desktop*).
-2. Download `ValheimSaveEditor-v1.2.1-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
+2. Download `ValheimSaveEditor-v1.3-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
    ```bash
-   tar -xzf ValheimSaveEditor-v1.2.1-Linux-x64.tar.gz
+   tar -xzf ValheimSaveEditor-v1.3-Linux-x64.tar.gz
    ./ValheimSaveEditor
    ```
 3. If it doesn't start by double-click: right-click the file → *Properties → Permissions →* tick *Is executable*
@@ -144,6 +150,11 @@ Base64 (also gzip / zlib packed) – switch to *Raw value* to edit, *Copy* to gr
 - **Drag** items to move or merge stacks, **click** a slot to edit stack, quality, durability, style, equipped, world level and crafter.
 - The browser on the right lists all items with search and categories – **click** adds one, **Shift+click** a full stack.
 - **Repair all, Fill stacks, Max quality, Sort, Clear**, and **Save / Load loadout** (JSON) to move a whole set to another character.
+- **Mod items (1.3):** the save only stores a hash of an item's name, so items added by mods used to show up as *Unknown item*.
+  The editor now searches your installed mods – the BepInEx plugin folder of the game (also used by Vortex) and the
+  profiles of r2modman, Thunderstore Mod Manager and Gale – and shows the item's **name and the mod it comes from**.
+  Mods somewhere else? Click *Choose mod folder…* on the item and pick their `BepInEx\plugins` (or profile) folder.
+  Same for items in chests.
 
 ### Skills
 ![Skills](docs/screenshots/skills.jpg)
@@ -253,11 +264,11 @@ Load the world once in the game – pins, positions and the fog brush work witho
 Requires the .NET 10 SDK.
 
 ```powershell
-.\publish.ps1 -Version 1.2.1                  # both editions
-.\publish.ps1 -Version 1.2.1 -Edition Linux   # only one
+.\publish.ps1 -Version 1.3                  # both editions
+.\publish.ps1 -Version 1.3 -Edition Linux   # only one
 ```
 
-Creates `release\v1.2.1\Windows\` (WPF single-file `.exe` + zip) and `release\v1.2.1\Linux\` (Avalonia single-file binary + `.tar.gz` + `.zip`).
+Creates `release\v1.3\Windows\` (WPF single-file `.exe` + zip) and `release\v1.3\Linux\` (Avalonia single-file binary + `.tar.gz` + `.zip`).
 `src/ValheimSaveEditor.Linux` shares the save code, game data and all pages with the Windows project.
 The embedded game database (item names in English/German, stacks, recipes, pieces, stations, world-modifier presets…) is generated from an
 installed Valheim with `tools\gen_gamedata.py`, `gen_extra.py`, `gen_custom.py`, `gen_zdo.py` (Python + UnityPy) and packed with `tools\pack.ps1`.
@@ -267,6 +278,17 @@ Russian game names come from the game's localisation via `tools\gen_ru.py` (→ 
 ---
 
 ## Changelog
+
+**1.3**
+- **Mod items:** items from mods now show their prefab name and the mod they come from (searches the DLLs and asset bundles
+  in BepInEx plugin folders of the game / Vortex, r2modman, Thunderstore Mod Manager, Gale, or a folder you pick).
+- Custom data viewer: visible **close** button (✕ top right and *Close* at the bottom); before, only Esc closed it.
+- Hover text on the ✕ buttons (*Delete entry* / *Delete key*).
+- Fix: the *Max* button of an unknown item could crash.
+- Map grows with the window (maximized / large screens) instead of a fixed height.
+- Custom data / player keys: the *Add* button is no longer cut off in German and Russian.
+- README: how to manage the editor with Vortex.
+- Feedback by megapatato on Nexus Mods – thanks!
 
 **1.2.1**
 - Custom data: *Add* no longer jumps to the top of the page (the page now keeps its scroll position after any change).
@@ -318,7 +340,7 @@ Russian game names come from the game's localisation via `tools\gen_ru.py` (→ 
 
 <div align="center">
 
-**Release 1.2.1** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
+**Release 1.3** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
 No game files are included – icons are read from your own installation at runtime.
 
 </div>

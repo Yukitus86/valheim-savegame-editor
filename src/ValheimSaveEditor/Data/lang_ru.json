@@ -752,5 +752,18 @@
  "Key (e.g. mod id)": "Ключ (напр. ID мода)",
  "Value": "Значение",
  "Enter a key first (left field).": "Сначала введите ключ (левое поле).",
- "Added: ": "Добавлено: "
+ "Added: ": "Добавлено: ",
+ "Choose mod folder (BepInEx/plugins or mod manager profile)": "Выберите папку модов (BepInEx/plugins или профиль менеджера модов)",
+ "Choose mod folder (BepInEx\\plugins or mod manager profile)": "Выберите папку модов (BepInEx\\plugins или профиль менеджера модов)",
+ "Choose mod folder…": "Выбрать папку модов…",
+ "Close (Esc)": "Закрыть (Esc)",
+ "Delete entry": "Удалить запись",
+ "Delete key": "Удалить ключ",
+ "From the mod “{0}”  ·  {1}": "Из мода «{0}»  ·  {1}",
+ "Mod item": "Предмет из мода",
+ "Not in the game database and not found in any installed mod ({0} plugin folders searched).": "Нет в базе данных игры и не найден ни в одном установленном моде (проверено папок плагинов: {0}).",
+ "Not in the game database – probably from a mod.": "Нет в базе данных игры – вероятно, из мода.",
+ "Not in the game database – probably from a mod. No mod folder (BepInEx) found.": "Нет в базе данных игры – вероятно, из мода. Папка модов (BepInEx) не найдена.",
+ "Searching installed mods…": "Поиск в установленных модах…",
+ "Searching mod folder…": "Поиск в папке модов…"
 }
