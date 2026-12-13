@@ -80,7 +80,7 @@ public static class Widgets
     {
         var t = ItemTooltip(it.Info); if (t != null) return t;
         var m = it.Mod;
-        if (m != null) return m.Name + "\n" + Loc.T("Mod-Gegenstand", "Mod item") + "  ·  " + m.Mod;
+        if (m != null) return m.Title + "\n" + Loc.T("Mod-Gegenstand", "Mod item") + "  ·  " + m.Name + "\n" + m.Mod;
         return it.Prefab + "\n" + Loc.T("Nicht in der Spieldatenbank – vermutlich aus einem Mod.", "Not in the game database – probably from a mod.");
     }
 

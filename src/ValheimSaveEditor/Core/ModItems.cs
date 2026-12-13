@@ -9,7 +9,11 @@ namespace VSE.Core;
 /// </summary>
 public static class ModItems
 {
-    public sealed record Hit(string Name, string Mod, string File, bool Defined);
+    /// <summary>Name = prefab name; Display = in-game name from the mod's English translation file (if any).</summary>
+    public sealed record Hit(string Name, string Mod, string File, bool Defined, string Display = null)
+    {
+        public string Title => string.IsNullOrWhiteSpace(Display) ? Name : Display;
+    }
 
     private static readonly object L = new();
     private static readonly Dictionary<int, Hit> _hits = new();
@@ -119,12 +123,14 @@ public static class ModItems
     private static Dictionary<int, Hit> Search(List<string> roots, HashSet<int> want)
     {
         var found = new Dictionary<int, Hit>();
+        var texts = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase); // mod → English texts
         foreach (var root in roots)
         {
             IEnumerable<string> files;
             try { files = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).ToList(); } catch { continue; }
             foreach (var f in files)
             {
+                if (f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) { ReadTexts(root, f, texts); continue; }
                 if (SkipExt.Contains(Path.GetExtension(f))) continue;
                 try
                 {
@@ -146,7 +152,46 @@ public static class ModItems
                 catch { }
             }
         }
+        foreach (var h in found.Keys.ToList())
+        {
+            var hit = found[h];
+            var d = DisplayName(hit.Name, texts.TryGetValue(hit.Mod, out var own) ? own : null) ?? texts.Values.Select(t => DisplayName(hit.Name, t)).FirstOrDefault(x => x != null);
+            if (d != null) found[h] = hit with { Display = d };
+        }
         return found;
+    }
+
+    /// <summary>Collects flat "key": "text" JSON files (e.g. Jotunn Translations/English/*.json) per mod folder; other languages are skipped.</summary>
+    private static void ReadTexts(string root, string f, Dictionary<string, Dictionary<string, string>> texts)
+    {
+        try
+        {
+            if (new FileInfo(f).Length > 2_000_000) return;
+            var parts = Path.GetRelativePath(root, f).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            int t = Array.FindIndex(parts, x => x.Equals("Translations", StringComparison.OrdinalIgnoreCase) || x.Equals("Localization", StringComparison.OrdinalIgnoreCase));
+            if (t >= 0 && t + 2 < parts.Length && !parts[t + 1].Equals("English", StringComparison.OrdinalIgnoreCase)) return;
+            var name = Path.GetFileNameWithoutExtension(f).ToLowerInvariant();
+            if (System.Text.RegularExpressions.Regex.IsMatch(name, @"(^|[_.\-])(de|ru|fr|es|pt|pl|zh|ja|ko|tr|it|cn|german|russian|french|spanish)$")) return;
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(f), new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return;
+            string mod = parts.Length > 1 ? parts[0] : Path.GetFileNameWithoutExtension(f);
+            if (!texts.TryGetValue(mod, out var dict)) texts[mod] = dict = new(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in doc.RootElement.EnumerateObject())
+                if (p.Value.ValueKind == System.Text.Json.JsonValueKind.String) dict.TryAdd(p.Name.TrimStart('$'), p.Value.GetString());
+        }
+        catch { }
+    }
+
+    private static string Norm(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+    /// <summary>In-game name for a prefab: a "…name" text key that contains the prefab name (e.g. LeatherQuiver → mod_x_leather_quiver_name).</summary>
+    private static string DisplayName(string prefab, Dictionary<string, string> texts)
+    {
+        if (texts == null || prefab.Length < 4) return null;
+        var n = Norm(prefab);
+        return texts.Where(kv => { var k = Norm(kv.Key); return k.EndsWith("name") && k.Contains(n) && !k.Contains("desc"); })
+                    .OrderBy(kv => kv.Key.Length).Select(kv => kv.Value?.Trim())
+                    .FirstOrDefault(v => !string.IsNullOrEmpty(v) && v.Length <= 60);
     }
 
     private static bool StartsWithUnityFs(string f)

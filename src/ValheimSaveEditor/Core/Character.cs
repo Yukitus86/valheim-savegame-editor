@@ -115,6 +115,8 @@ public sealed class Item
     public string Prefab => Info?.Prefab ?? ModItems.Find(Hash)?.Name ?? ("#" + Hash);
     /// <summary>Origin of an item that is not in the game database (null = vanilla or not found).</summary>
     public ModItems.Hit Mod => Info == null ? ModItems.Find(Hash) : null;
+    /// <summary>Name to show: game name, the mod's in-game name, or the prefab name.</summary>
+    public string DisplayName => Info?.Name ?? Mod?.Title ?? Prefab;
     public Item Clone() { var c = (Item)MemberwiseClone(); c.Custom = new(Custom); return c; }
 }
 

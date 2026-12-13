@@ -151,7 +151,7 @@ public sealed class InventoryPage : PageBase
         }
         var gi = it.Info;
         var head = Ui.Row(new Border { Child = Widgets.ItemIcon(gi, 64), Width = 76, Height = 76, CornerRadius = new CornerRadius(10), Background = Ui.Radial(Ui.Hex("#22324A"), Ui.Hex("#0C121B")), Margin = new Thickness(0, 0, 16, 0) },
-            Ui.Stack(Ui.Display(gi?.Name ?? it.Mod?.Name ?? Loc.T("Unbekannter Gegenstand", "Unknown item"), 22),
+            Ui.Stack(Ui.Display(gi?.Name ?? it.Mod?.Title ?? Loc.T("Unbekannter Gegenstand", "Unknown item"), 22),
                      Ui.Row(gi != null ? Ui.Chip(GameDb.CategoryName(gi.Category), Ui.AccentC, GameDb.CategoryGlyph(gi.Category)).M(0, 0, 8, 0)
                                        : Ui.Chip(Loc.T("Mod-Gegenstand", "Mod item"), Ui.NeonC, "@wand").M(0, 0, 8, 0),
                             Ui.Mute(it.Prefab, 11.5).M(0, 0, 0, 0)).M(0, 6, 0, 0),

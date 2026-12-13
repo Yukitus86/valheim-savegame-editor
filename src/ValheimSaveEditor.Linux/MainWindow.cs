@@ -532,7 +532,9 @@ public sealed class MainWindow : Window, Ui.IHost
         if (DemoDir == null || !Directory.Exists(Path.Combine(DemoDir, "mods"))) return;
         int rows = Math.Max(p.InventoryRows, 4), slot = 0;
         (int, int)? first = null;
-        foreach (var name in new[] { "DemoQuiver_Mod", "DemoLantern_Mod", "Unknown_NoSuchMod" })
+        var list = Path.Combine(DemoDir, "mods", "items.txt"); // optional: prefab names to put into the inventory
+        var names = File.Exists(list) ? File.ReadAllLines(list).Select(l => l.Trim()).Where(l => l.Length > 0).ToArray() : new[] { "DemoQuiver_Mod", "DemoLantern_Mod", "Unknown_NoSuchMod" };
+        foreach (var name in names)
         {
             while (slot < rows * 8 && p.Inventory.Any(i => i.X == slot % 8 && i.Y == slot / 8)) slot++;
             if (slot >= rows * 8) break;

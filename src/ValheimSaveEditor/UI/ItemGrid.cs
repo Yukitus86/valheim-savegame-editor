@@ -72,7 +72,7 @@ public sealed class ItemGrid : StackPanel
             }), "")).M(0, 10, 0, 0);
         var info = it.Info;
         var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-        row.Children.Add(Ui.Row(Widgets.ItemIcon(info, 34).M(0, 0, 8, 0), Ui.Text(info?.Name ?? it.Prefab, 13.5, null, FontWeights.SemiBold)).M(0, 0, 16, 6));
+        row.Children.Add(Ui.Row(Widgets.ItemIcon(info, 34).M(0, 0, 8, 0), Ui.Text(it.DisplayName, 13.5, null, FontWeights.SemiBold)).M(0, 0, 16, 6));
         if (info == null) row.Children.Add(Widgets.ModInfo(it).M(0, 0, 16, 6));
         if ((info?.MaxStack ?? 1) > 1)
             row.Children.Add(Ui.Row(Ui.Mute(Loc.T("Anzahl ", "Stack "), 11.5), Ui.Num(it.Stack, v => { it.Stack = (int)v; Changed(); }, 1, Math.Max(info.MaxStack, it.Stack), 0, 90),

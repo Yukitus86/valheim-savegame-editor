@@ -82,7 +82,7 @@ public sealed class ObjectsPage : PageBase
         if (_chestFilter == 1) q = q.Where(x => IsBuilt(x.z));
         if (_chestFilter == 2) q = q.Where(x => !IsBuilt(x.z));
         if (_chestFilter == 3) q = q.Where(x => x.inv.Count > 0);
-        if (_search.Length > 0) q = q.Where(x => x.inv.Any(i => (i.Info?.Name ?? i.Prefab).Contains(_search, StringComparison.CurrentCultureIgnoreCase)));
+        if (_search.Length > 0) q = q.Where(x => x.inv.Any(i => i.DisplayName.Contains(_search, StringComparison.CurrentCultureIgnoreCase)));
         var shown = q.OrderByDescending(x => IsBuilt(x.z)).ThenByDescending(x => x.inv.Count).ToList();
         if (shown.Count == 0) { root.Children.Add(Ui.Card(Ui.Dim(Loc.T("Keine passenden Behälter.", "No matching containers."), 12.5))); return; }
 
@@ -93,7 +93,7 @@ public sealed class ObjectsPage : PageBase
             var piece = GameDb.D.Pieces.FirstOrDefault(p => p.Prefab == z.PrefabName);
             var icon = piece != null ? Widgets.SpriteIcon(piece.Icon, 42, "@box") : Ui.Icon(IsBuilt(z) ? "@box" : "@star", 18, Ui.R("Accent"));
             var thumbs = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-            foreach (var it in inv.Take(10)) { var t = Widgets.ItemIcon(it.Info, 30); t.Tip((it.Info?.Name ?? it.Prefab) + " ×" + it.Stack); thumbs.Children.Add(new Border { Child = t, Margin = new Thickness(0, 0, 3, 3) }); }
+            foreach (var it in inv.Take(10)) { var t = Widgets.ItemIcon(it.Info, 30); t.Tip(it.DisplayName + " ×" + it.Stack); thumbs.Children.Add(new Border { Child = t, Margin = new Thickness(0, 0, 3, 3) }); }
             if (inv.Count > 10) thumbs.Children.Add(Ui.Mute($"+{inv.Count - 10}", 11).M(4, 6, 0, 0));
             var zz = z; var invv = inv;
             var body = new StackPanel();
