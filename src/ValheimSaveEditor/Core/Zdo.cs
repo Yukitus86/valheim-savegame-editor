@@ -107,7 +107,7 @@ public static class ZKeys
         Owner = Hashing.Stable("owner"), OwnerName = Hashing.Stable("ownerName"), Tamed = Hashing.Stable("tamed"), TamedName = Hashing.Stable("TamedName"),
         Level = Hashing.Stable("level"), Health = Hashing.Stable("health"), Creator = Hashing.Stable("creator"), CreatorName = Hashing.Stable("creatorName"),
         Stack = Hashing.Stable("stack"), Quality = Hashing.Stable("quality"), Durability = Hashing.Stable("durability"), Fuel = Hashing.Stable("fuel"),
-        AddedDefaultItems = Hashing.Stable("addedDefaultItems"), InUse = Hashing.Stable("InUse"), SpawnTime = Hashing.Stable("spawntime");
+        AddedDefaultItems = Hashing.Stable("addedDefaultItems"), InUse = Hashing.Stable("InUse"), Rudder = Hashing.Stable("rudder"), Forward = Hashing.Stable("forward"), SpawnTime = Hashing.Stable("spawntime");
 }
 
 public sealed class ChunkFile

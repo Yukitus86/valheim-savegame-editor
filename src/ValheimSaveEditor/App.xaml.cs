@@ -35,6 +35,8 @@ public sealed class Prefs
     /// <summary>Extra folders searched for mod items (BepInEx\plugins or a mod manager profile).</summary>
     public List<string> ModDirs { get; set; } = new();
     public bool Maximized { get; set; }
+    /// <summary>Map layers the user switched (only those that differ from the default).</summary>
+    public Dictionary<string, bool> MapLayers { get; set; } = new();
 
     private static string FilePath => Path.Combine(Core.SavePaths.EditorDataDir, "prefs.json");
     private static Prefs _cur;
@@ -49,6 +51,7 @@ public sealed class Prefs
 
     public void Save()
     {
+        if (Environment.GetCommandLineArgs().Contains("--demo")) return; // screenshots and self-tests must not change the settings
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);

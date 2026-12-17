@@ -42,7 +42,7 @@ public partial class MainWindow : Window, Ui.IHost
             BuildChrome(); ShowPage(_current, false);
         };
         _s.NavigateSink = t => { var p = _pages.FirstOrDefault(x => x.GetType() == t); if (p != null) { ShowPage(p, true); BuildNav(); } };
-        _s.SelectWorldSink = e => LoadWorld(e, false);
+        _s.SelectWorldSink = e => { if (ConfirmDiscard(false)) LoadWorld(e, false); };
         _s.DirtyChanged += () => Dispatcher.BeginInvoke(() => { UpdateStatus(); BuildFooter(); });
 
         BtnMin.Click += (_, _) => WindowState = WindowState.Minimized;
@@ -194,8 +194,9 @@ public partial class MainWindow : Window, Ui.IHost
                 var hit = ui.InputHitTest(pt) as DependencyObject; var at = hit;
                 while (hit != null && hit != fe) hit = VisualTreeHelper.GetParent(hit);
                 bool inView = pt.X > 0 && pt.Y > 0 && pt.X < ((FrameworkElement)root).ActualWidth && pt.Y < ((FrameworkElement)root).ActualHeight;
-                DependencyObject sv = fe; while (sv != null && sv is not ScrollViewer) sv = VisualTreeHelper.GetParent(sv);
-                if (sv is ScrollViewer s) { var q = fe.TransformToAncestor(s).Transform(new Point(fe.ActualWidth / 2, fe.ActualHeight / 2)); inView &= q.Y > 0 && q.Y < s.ActualHeight; }
+                // scrolled out of view in any of the (nested) scroll areas is not blocked
+                for (DependencyObject sv = fe; sv != null; sv = VisualTreeHelper.GetParent(sv))
+                    if (sv is ScrollViewer s && s != fe) { var q = fe.TransformToAncestor(s).Transform(new Point(fe.ActualWidth / 2, fe.ActualHeight / 2)); inView &= q.Y > 0 && q.Y < s.ActualHeight; }
                 if (hit == null && inView) { var t = TextOf(fe); found.Add($"{page}: BLOCKED {fe.GetType().Name} at {pt.X:0},{pt.Y:0} by {at?.GetType().Name} {(at as FrameworkElement)?.Name}: {t[..Math.Min(60, t.Length)]}"); }
             }
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) Hits(VisualTreeHelper.GetChild(d, i));
@@ -390,10 +391,25 @@ public partial class MainWindow : Window, Ui.IHost
 
     // ------------------------------------------------------------------ pages
 
+    /// <summary>Scroll areas inside a page (side panels, lists).</summary>
+    private static List<ScrollViewer> Scrollers(DependencyObject root)
+    {
+        var list = new List<ScrollViewer>();
+        void Walk(DependencyObject d)
+        {
+            if (d is ScrollViewer s && s.TemplatedParent is null) list.Add(s);
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) Walk(VisualTreeHelper.GetChild(d, i));
+        }
+        Walk(root);
+        return list;
+    }
+
     private void ShowPage(PageBase p, bool animate)
     {
         // refreshing the same page (e.g. after "Add") keeps the scroll position
-        double keep = !animate && ReferenceEquals(_current, p) ? PageScroll.VerticalOffset : -1;
+        bool same = !animate && ReferenceEquals(_current, p);
+        double keep = same ? PageScroll.VerticalOffset : 0;
+        var inner = same ? Scrollers(PageHost).Select(x => x.VerticalOffset).ToList() : null;
         _current = p;
         var tag = Ui.Text("VALHEIM://" + p.GetType().Name.Replace("Page", "").ToUpperInvariant(), 10.5, Ui.R("Neon"), FontWeights.SemiBold);
         tag.FontFamily = Ui.Mono;
@@ -412,8 +428,16 @@ public partial class MainWindow : Window, Ui.IHost
         }
         var root = Ui.Stack(header, body);
         PageHost.Content = root;
-        PageScroll.ScrollToTop();
-        if (keep > 0) Dispatcher.BeginInvoke(() => PageScroll.ScrollToVerticalOffset(keep), System.Windows.Threading.DispatcherPriority.Loaded);
+        // Lay out and scroll before the next picture is drawn: otherwise the top of the page flashes up after every click.
+        PageScroll.UpdateLayout();
+        if (inner != null)
+        {
+            var now = Scrollers(PageHost);
+            if (now.Count == inner.Count) for (int i = 0; i < now.Count; i++) now[i].ScrollToVerticalOffset(inner[i]);
+        }
+        PageScroll.ScrollToVerticalOffset(keep);
+        PageScroll.UpdateLayout();
+        if (same) Mouse.Synchronize(); // the new button under the mouse is highlighted at once
         if (animate) Ui.FadeIn(root, 12);
         BuildFooter();
     }
@@ -447,7 +471,7 @@ public partial class MainWindow : Window, Ui.IHost
             _worlds = Directory.GetDirectories(Path.Combine(demo, "worlds")).Select(d => new SaveEntry { Path = d, Name = Path.GetFileName(d), Modified = Directory.GetLastWriteTime(d) }).ToList();
         }
         _s.AllCharacters = _chars;
-        _s.KnownWorlds.Clear(); _s.KnownWorldEntries.Clear(); _s.UnreadableWorlds.Clear(); MapPage.ForgetWorlds();
+        _s.KnownWorlds.Clear(); _s.KnownWorldEntries.Clear(); _s.UnreadableWorlds.Clear();
         foreach (var w in _worlds)
         {
             try

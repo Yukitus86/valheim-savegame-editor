@@ -1,6 +1,6 @@
 # Lists UI texts that have no Russian translation yet in src/ValheimSaveEditor/Data/lang_ru.json.
 # Collects the English argument of every Loc.T(de, en) / Loc.F(de, en, ...) call, the En column of the
-# small tables in WorldPage/MapPage/StatsPage and the statistic labels (StatId names split into words).
+# small tables in WorldPage/MapLayers/StatsPage and the statistic labels (StatId names split into words).
 import re, os, glob, json
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 def args_at(s, i):
@@ -32,7 +32,7 @@ for f in glob.glob(ROOT + "/src/**/*.cs", recursive=True):
         lit = re.match(r'^"((?:[^"\\]|\\.)*)"$', a[1]) if len(a) > 1 else None
         if lit: keys.add(unesc(lit.group(1)))
         else: dynamic.append(f"{os.path.basename(f)}:{s.count(chr(10), 0, m.start()) + 1}  {a}")
-pages = "".join(open(os.path.join(ROOT, "src/ValheimSaveEditor/UI/Pages", p), encoding="utf-8-sig").read() for p in ("WorldPage.cs", "MapPage.cs", "StatsPage.cs"))
+pages = "".join(open(os.path.join(ROOT, "src/ValheimSaveEditor/UI/Pages", p), encoding="utf-8-sig").read() for p in ("WorldPage.cs", "MapLayers.cs", "StatsPage.cs"))
 keys |= set(re.findall(r'\("[a-z_]+", "[^"]+", "([^"]+)"(?:, \d+, \d+)?\)', pages))
 keys |= set(re.findall(r'\("[A-Za-z_0-9]+", "@\w+", "([^"]+)", "[^"]+", "#', pages))
 keys |= set(re.findall(r'\("[^"]+", "([^"]+)", "@\w+", Ui\.', pages))

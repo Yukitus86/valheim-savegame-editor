@@ -565,8 +565,10 @@ public static class Ui
     public static void Post(Action a) => Dispatcher.UIThread.Post(a);
 
     /// <summary>Makes <paramref name="e"/> fill the visible page height below its top (at least <paramref name="min"/>), also after the window is resized.</summary>
+    private static readonly Dictionary<(double, double), double> LastHeight = new();
     public static void FillHeight(Control e, double bottom, double min)
     {
+        if (LastHeight.TryGetValue((bottom, min), out var last)) e.Height = last; // right from the start when the page is rebuilt
         ScrollViewer sv = null;
         void Fit()
         {
@@ -576,8 +578,9 @@ public static class Ui
             double top = pt.Value.Y + sv.Offset.Y;
             double h = Math.Max(min, Math.Floor(sv.Viewport.Height - top - bottom));
             if (double.IsNaN(e.Height) || Math.Abs(h - e.Height) > 1) e.Height = h;
+            LastHeight[(bottom, min)] = h;
         }
-        EventHandler<SizeChangedEventArgs> onSize = (_, _) => Fit();
+        EventHandler<SizeChangedEventArgs> onSize = (_, _) => Dispatcher.UIThread.Post(Fit, DispatcherPriority.Loaded); // after the layout pass, the viewport height is still the old one here
         e.AttachedToVisualTree += (_, _) =>
         {
             sv = Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<ScrollViewer>(e);

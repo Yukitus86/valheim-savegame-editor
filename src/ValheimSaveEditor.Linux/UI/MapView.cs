@@ -7,13 +7,6 @@ using AvEllipse = Avalonia.Controls.Shapes.Ellipse;
 
 namespace VSE.UI;
 
-public enum MapTool { Pan, Reveal, Hide, Pin, Teleport, Home }
-
-public sealed class MapMarker
-{
-    public Vec3 Pos; public string Glyph; public string Label; public Color Color; public bool Big; public Pin Pin;
-}
-
 /// <summary>Avalonia twin of the WPF map: biome render from the game's minimap cache, fog of war, pins and markers.</summary>
 public sealed class MapView : Grid
 {
@@ -32,6 +25,16 @@ public sealed class MapView : Grid
     private bool _userView; private Point? _lastPaint;
     public int BrushRadius = 20; // map pixels
     public List<MapMarker> Markers = new();
+    public List<MapLink> Links = new();
+    private readonly List<PlacedMarker> _placed = new();
+    private readonly MarkerLayer _layer;
+    private readonly Border _tip = new() { IsHitTestVisible = false, IsVisible = false, Padding = new Thickness(10, 7, 12, 8), CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1) };
+    private List<MapMarker> _hover = new();
+    /// <summary>Zoom and position, kept when the page is rebuilt.</summary>
+    public (double Zoom, double X, double Y)? ViewState => _userView ? (_scale.ScaleX, (AW / 2 - _move.X) / _scale.ScaleX, (AH / 2 - _move.Y) / _scale.ScaleY) : null;
+    /// <summary>Set before the map is shown: opens at this place instead of fitting the whole world.</summary>
+    public (double Zoom, double X, double Y)? StartView;
+    public event Action ViewChanged;
     public float[] Heights;
     public event Action Changed;
     public event Action<Vec3> PinRequested, TeleportRequested, HomeRequested;
@@ -85,10 +88,20 @@ public sealed class MapView : Grid
         var host = new Canvas();
         host.Children.Add(_world);
         Children.Add(host);
+        _layer = new MarkerLayer(this);
+        Children.Add(_layer);
         Children.Add(_overlay);
         _overlay.Children.Add(_brush);
+        _tip.Background = Ui.B(Ui.Hex("#101826"), 244); _tip.BorderBrush = Ui.B(Ui.NeonC, 110);
+        _overlay.Children.Add(_tip);
 
-        SizeChanged += (_, _) => { if (!_userView && AW > 0) Fit(); else Layout(); };
+        SizeChanged += (_, e) =>
+        {
+            if (StartView is { } v && AW > 0) { StartView = null; SetView(v); return; }
+            if (!_userView && AW > 0) { Fit(); return; }
+            _move.X += (e.NewSize.Width - e.PreviousSize.Width) / 2; _move.Y += (e.NewSize.Height - e.PreviousSize.Height) / 2; // keep the middle in the middle
+            Layout();
+        };
         AddHandler(PointerWheelChangedEvent, (_, e) => { Zoom(e.Delta.Y > 0 ? 1.25 : 0.8, e.GetPosition(this)); e.Handled = true; }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         PointerPressed += (_, e) =>
         {
@@ -108,6 +121,7 @@ public sealed class MapView : Grid
             var dv = pt - _dragStart; bool click = Math.Abs(dv.X) + Math.Abs(dv.Y) < 5;
             if (_painting) { _painting = false; e.Pointer.Capture(null); Changed?.Invoke(); return; }
             _drag = null; e.Pointer.Capture(null);
+            if (click && Tool == MapTool.Pan && MapLayout.Hit(_placed, pt.X, pt.Y).FirstOrDefault(m => m.Pin != null) is { } hit) { PinClicked?.Invoke(hit.Pin); return; }
             if (!click || !InsideMap(pt)) return;
             var w = ScreenToWorld(pt);
             if (Tool == MapTool.Pin) PinRequested?.Invoke(w);
@@ -132,8 +146,9 @@ public sealed class MapView : Grid
                 if (_painting) Paint(pt);
             }
             else _brush.IsVisible = false;
+            Hover(pt);
         };
-        PointerExited += (_, _) => _brush.IsVisible = false;
+        PointerExited += (_, _) => { _brush.IsVisible = false; _tip.IsVisible = false; _hover.Clear(); };
     }
 
     public void Fit()
@@ -155,6 +170,31 @@ public sealed class MapView : Grid
         Layout();
     }
 
+    /// <summary>Restores a <see cref="ViewState"/> (image position in the middle of the view).</summary>
+    public void SetView((double Zoom, double X, double Y) v)
+    {
+        _userView = true;
+        _scale.ScaleX = _scale.ScaleY = v.Zoom;
+        _move.X = AW / 2 - v.X * v.Zoom; _move.Y = AH / 2 - v.Y * v.Zoom;
+        Layout();
+    }
+
+    /// <summary>Info box with everything under the mouse.</summary>
+    private void Hover(Point pt)
+    {
+        var hits = _drag != null || _painting || Tool is MapTool.Reveal or MapTool.Hide ? new List<MapMarker>() : MapLayout.Hit(_placed, pt.X, pt.Y);
+        if (!hits.SequenceEqual(_hover))
+        {
+            _hover = hits;
+            _tip.IsVisible = hits.Count > 0;
+            if (hits.Count > 0) { _tip.Child = MapLayout.Tip(hits); _tip.Measure(Size.Infinity); }
+        }
+        if (hits.Count == 0) return;
+        var sz = _tip.DesiredSize;
+        Canvas.SetLeft(_tip, pt.X + 18 + sz.Width > AW ? Math.Max(0, pt.X - 14 - sz.Width) : pt.X + 18);
+        Canvas.SetTop(_tip, Math.Clamp(pt.Y + 14, 0, Math.Max(0, AH - sz.Height)));
+    }
+
     private void Zoom(double f, Point at)
     {
         _userView = true;
@@ -162,6 +202,7 @@ public sealed class MapView : Grid
         f = ns / _scale.ScaleX;
         _move.X = at.X - (at.X - _move.X) * f; _move.Y = at.Y - (at.Y - _move.Y) * f;
         _scale.ScaleX = _scale.ScaleY = ns;
+        _hover.Clear(); _tip.IsVisible = false; // the markers move away under the mouse
         Layout();
     }
 
@@ -241,38 +282,84 @@ public sealed class MapView : Grid
 
     public void RefreshFogAll() => RedrawFog(0, 0, _n, _n);
 
-    public void Layout()
+    public void Layout() { _layer.InvalidateVisual(); ViewChanged?.Invoke(); }
+
+    // ------------------------------------------------------------------ drawing
+
+    /// <summary>Draws all markers in one go; a marker is a cached picture, so hundreds of them stay smooth while panning.</summary>
+    private sealed class MarkerLayer : Control
     {
-        foreach (var ch in _overlay.Children.Where(c => c != _brush).ToList()) _overlay.Children.Remove(ch);
-        if (_scale.ScaleX <= 0) return;
-        var labels = new List<Point>();
-        foreach (var m in Markers)
+        private readonly MapView _v;
+        public MarkerLayer(MapView v) { _v = v; IsHitTestVisible = false; ClipToBounds = true; }
+        public override void Render(DrawingContext dc) => _v.Draw(dc);
+    }
+
+    private static readonly Dictionary<(string, Color, double, double), IImage> Sprites = new();
+    private static readonly Dictionary<string, Geometry> Glyphs = new();
+    private static readonly IBrush Dark = Ui.B(Color.FromArgb(225, 10, 14, 22)), Pill = Ui.B(Color.FromArgb(185, 8, 12, 20));
+    private readonly Dictionary<string, FormattedText> _texts = new();
+
+    private void Draw(DrawingContext dc)
+    {
+        double z = _scale.ScaleX, dpi = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        MapLayout.Place(Markers, WorldToImage, z, _move.X, _move.Y, AW, AH, _placed);
+        bool linked = Links.Count == 0;
+        void DrawLinks()
         {
-            var (ix, iy) = WorldToImage(m.Pos);
-            double sx = ix * _scale.ScaleX + _move.X, sy = iy * _scale.ScaleY + _move.Y;
-            if (sx < -40 || sy < -40 || sx > AW + 40 || sy > AH + 40) continue;
-            double size = m.Big ? 30 : 24;
-            var dot = new Border
+            linked = true;
+            var glow = new Pen(Ui.B(Ui.PurpleC, 60), 6, null, PenLineCap.Round);
+            var line = new Pen(Ui.B(Ui.PurpleC, 230), 1.8);
+            foreach (var l in Links)
             {
-                Width = size, Height = size, CornerRadius = new CornerRadius(size / 2),
-                Background = new SolidColorBrush(Color.FromArgb(225, 10, 14, 22)), BorderBrush = new SolidColorBrush(m.Color), BorderThickness = new Thickness(2),
-                Child = Ui.Icon(m.Glyph, size * 0.45, new SolidColorBrush(m.Color)),
-                BoxShadow = new BoxShadows(new BoxShadow { Blur = 8, Color = Color.FromArgb(190, m.Color.R, m.Color.G, m.Color.B) }),
-                Cursor = new Cursor(StandardCursorType.Hand),
-            };
-            ToolTip.SetTip(dot, m.Label + $"\nX {m.Pos.X:0}  Z {m.Pos.Z:0}");
-            var mk = m;
-            dot.PointerReleased += (_, e) => { if (mk.Pin != null && Tool == MapTool.Pan && e.InitialPressMouseButton == MouseButton.Left) { PinClicked?.Invoke(mk.Pin); e.Handled = true; } };
-            Canvas.SetLeft(dot, sx - size / 2); Canvas.SetTop(dot, sy - size / 2);
-            _overlay.Children.Add(dot);
-            if (!string.IsNullOrEmpty(m.Label) && _scale.ScaleX > 0.5 && !labels.Any(l => Math.Abs(l.X - sx) < 90 && Math.Abs(l.Y - sy) < 16))
-            {
-                labels.Add(new Point(sx, sy));
-                var t = new TextBlock { Text = m.Label, Foreground = Brushes.White, FontSize = 11.5, FontWeight = FontWeight.SemiBold, IsHitTestVisible = false,
-                    Effect = new DropShadowEffect { BlurRadius = 4, OffsetX = 0, OffsetY = 0, Color = Colors.Black, Opacity = 1 } };
-                Canvas.SetLeft(t, sx + size / 2 + 4); Canvas.SetTop(t, sy - 8);
-                _overlay.Children.Add(t);
+                var (ax, ay) = WorldToImage(l.A); var (bx, by) = WorldToImage(l.B);
+                var a = new Point(ax * z + _move.X, ay * z + _move.Y); var b = new Point(bx * z + _move.X, by * z + _move.Y);
+                dc.DrawLine(glow, a, b); dc.DrawLine(line, a, b);
             }
         }
+        double Snap(double v) => Math.Round(v * dpi) / dpi;
+        foreach (var p in _placed)
+        {
+            if (p.M.Over && !linked) DrawLinks();
+            double full = p.Size + 16;
+            dc.DrawImage(Sprite(p.M.Glyph, p.M.Color, p.Size, dpi), new Rect(Snap(p.X - full / 2), Snap(p.Y - full / 2), full, full));
+        }
+        if (!linked) DrawLinks();
+        if (_texts.Count > 4000) _texts.Clear();
+        foreach (var p in _placed)
+        {
+            if (!p.Label) continue;
+            if (!_texts.TryGetValue(p.M.Label, out var t))
+                _texts[p.M.Label] = t = new FormattedText(p.M.Label, Loc.Cur, FlowDirection.LeftToRight, new Typeface(Avalonia.Controls.Documents.TextElement.GetFontFamily(this), FontStyle.Normal, FontWeight.SemiBold), 11.5, Brushes.White) { MaxLineCount = 1, MaxTextWidth = 260, Trimming = TextTrimming.CharacterEllipsis };
+            double tx = Snap(p.X + p.Size / 2 + 8), ty = Snap(p.Y - t.Height / 2);
+            dc.DrawRectangle(Pill, null, new Rect(tx - 5, ty - 1, t.Width + 10, t.Height + 2), 5, 5);
+            dc.DrawText(t, new Point(tx, ty));
+        }
+    }
+
+    private static IImage Sprite(string glyph, Color c, double size, double dpi)
+    {
+        if (Sprites.TryGetValue((glyph, c, size, dpi), out var img)) return img;
+        double full = size + 16, mid = full / 2;
+        int px = (int)Math.Ceiling(full * dpi);
+        var bmp = new RenderTargetBitmap(new PixelSize(px, px), new Vector(96 * dpi, 96 * dpi));
+        using (var dc = bmp.CreateDrawingContext())
+        {
+            byte soften = (byte)(c.R > 200 && c.G > 200 && c.B > 200 ? 60 : 130); // white pins by the hundred must not turn into a cloud
+            var soft = new RadialGradientBrush { GradientStops = { new GradientStop(Color.FromArgb(soften, c.R, c.G, c.B), size / full * 0.8), new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1) } };
+            dc.DrawEllipse(soft, null, new Point(mid, mid), mid, mid);
+            if (size < 12) dc.DrawEllipse(Ui.B(c), new Pen(Dark, 1), new Point(mid, mid), size / 2, size / 2);
+            else
+            {
+                dc.DrawEllipse(Dark, new Pen(Ui.B(c), 2), new Point(mid, mid), size / 2 - 1, size / 2 - 1);
+                if (glyph != null && IconData.Vectors.TryGetValue(glyph, out var data))
+                {
+                    if (!Glyphs.TryGetValue(glyph, out var g)) Glyphs[glyph] = g = Geometry.Parse(data);
+                    double k = size * 0.52 / 24;
+                    using (dc.PushTransform(new Matrix(k, 0, 0, k, mid - 12 * k, mid - 12 * k)))
+                        dc.DrawGeometry(null, new Pen(Ui.B(c), 2.1, null, PenLineCap.Round, PenLineJoin.Round), g);
+                }
+            }
+        }
+        return Sprites[(glyph, c, size, dpi)] = bmp;
     }
 }

@@ -12,198 +12,275 @@ public sealed class MapPage : PageBase
     public override string Title => Loc.T("Karte", "Map");
     public override string Subtitle => Loc.T("Erkundete Karte, Markierungen und Positionen pro Welt. Mausrad = Zoom, rechte Maustaste = verschieben.", "Explored map, pins and positions per world. Mouse wheel = zoom, right mouse button = pan.");
 
-    private static long _uid;
+    private static int _tab;
+    private static string _search = "";
     private static MapTool _tool = MapTool.Pan;
     private static int _radius = 24;
-    private static bool _showLocations;
-    private static bool _showObjects = true;
-    private static readonly Dictionary<long, WorldSave> WorldCache = new();
-    public static void ForgetWorlds() => WorldCache.Clear();
-
-    // locations worth showing (prefab, glyph, EN, DE, colour, boss pin token)
-    private static readonly (string P, string G, string En, string De, string Hex, string Pin)[] Special =
-    {
-        ("StartTemple", "@rune", "Sacrificial stones", "Opfersteine", "#4FD8FF", null),
-        ("Eikthyrnir", "@crown", "Eikthyr", "Eikthyr", "#F2A23A", "$enemy_eikthyr"),
-        ("GDKing", "@crown", "The Elder", "Der Uralte", "#F2A23A", "$enemy_gdking"),
-        ("Bonemass", "@crown", "Bonemass", "Knochenwanst", "#F2A23A", "$enemy_bonemass"),
-        ("Dragonqueen", "@crown", "Moder", "Moder", "#F2A23A", "$enemy_dragon"),
-        ("GoblinKing", "@crown", "Yagluth", "Yagluth", "#F2A23A", "$enemy_goblinking"),
-        ("Mistlands_DvergrBossEntrance1", "@crown", "The Queen", "Die Königin", "#F2A23A", "$enemy_seekerqueen"),
-        ("FaderLocation", "@crown", "Fader", "Fader", "#F2A23A", "$enemy_fader"),
-        ("Vendor_BlackForest", "@star", "Haldor (trader)", "Haldor (Händler)", "#57D68D", "Haldor"),
-        ("Hildir_camp", "@star", "Hildir (trader)", "Hildir (Händlerin)", "#57D68D", "Hildir"),
-        ("BogWitch_Camp", "@star", "Bog Witch (trader)", "Moorhexe (Händlerin)", "#57D68D", "Bog Witch"),
-    };
+    private static long? _remote;                 // a world without a file on this PC, picked in the side panel
+    private static (string Char, long World) _for;
+    private static long _viewUid;                 // zoom and position survive a rebuild of the page
+    private static (double, double, double)? _viewState;
+    private static int _pinRows = 50;
 
     private static bool _shotZoom;
-    public static void PrepareShot() { _showLocations = false; _showObjects = true; _tool = MapTool.Pan; _shotZoom = true; }
+    public static void PrepareShot()
+    {
+        _tool = MapTool.Pan; _search = ""; _tab = 0; _viewState = null; _shotZoom = true;
+        MapLayers.Shot = new() { "portals", MapLayers.LinksId, "ships", "beds", "tamed", "graves", "home", "logout", "death", "bosses", "traders", "crypt", "troll", "pin0", "pin1", "pin2", "pin3", "pin6", "pin9", MapLayers.CheckedId };
+    }
 
     public override UIElement Build(Session s)
     {
         var c = s.Char;
         var root = new StackPanel();
         if (c.Worlds.Count == 0) { root.Children.Add(Ui.Card(Ui.Dim(Loc.T("Dieser Charakter hat noch keine Welt betreten.", "This character has not entered any world yet."), 13))); return root; }
-        if (!c.Worlds.Any(w => w.Uid == _uid))
-        {
-            var pref = s.World != null ? c.WorldByUid(s.World.Uid) : null;
-            _uid = (pref ?? c.Worlds.FirstOrDefault(w => w.HaveLogout) ?? c.Worlds[0]).Uid;
-        }
-        var wd = c.WorldByUid(_uid);
-        string NameOf(WorldData w) => s.WorldNameFor(w.Uid) ?? Loc.T("Unbekannte Welt ", "Unknown world ") + w.Uid;
 
-        // world chooser
-        var chooser = Ui.Combo(c.Worlds.Select(w => (w.Uid, NameOf(w))), _uid, v => { _uid = v; s.Refresh(); }, 260);
+        // The map shows the world chosen at the top. Server worlds have no file on this PC, so they are offered in the side panel.
+        var key = (s.CharEntry?.Path, s.World?.Uid ?? 0);
+        if (key != _for) { _for = key; _remote = null; _pinRows = 50; }
+        var remote = c.Worlds.Where(w => w.Uid != s.World?.Uid && !s.KnownWorldEntries.ContainsKey(w.Uid)).ToList();
+        var local = s.World != null ? c.WorldByUid(s.World.Uid) : null;
+        var wd = (_remote is long r ? remote.FirstOrDefault(w => w.Uid == r) : null) ?? local ?? (s.World == null ? remote.FirstOrDefault() : null);
+        if (wd == null) { root.Children.Add(NotEntered(s, c, remote)); return root; }
+        FrameworkElement chooser = null;
+        if (remote.Count > 0)
+            chooser = Ui.Field(Loc.T("Welten ohne Datei auf diesem PC (Server)", "Worlds without a file on this PC (server)"),
+                Ui.Combo((local != null ? new[] { (local.Uid, "↑ " + s.World.DisplayName) } : Array.Empty<(long, string)>()).Concat(remote.Select(w => (w.Uid, UnknownName(w)))), wd.Uid,
+                    v => { _remote = v == local?.Uid ? null : v; s.Refresh(); }, 300));
 
         if (wd.MapRaw == null && wd.Map == null)
         {
-            root.Children.Add(Ui.Card(Ui.Stack(Ui.Row(Ui.Mute(Loc.T("WELT", "WORLD"), 10.5).M(0, 0, 10, 0), chooser),
-                Ui.Dim(Loc.T("Für diese Welt ist noch keine Karte gespeichert.", "No map has been saved for this world yet."), 13).M(0, 12, 0, 0))));
+            root.Children.Add(Ui.Card(Ui.Stack(chooser, Ui.Dim(Loc.T("Für diese Welt ist noch keine Karte gespeichert.", "No map has been saved for this world yet."), 13))));
             return root;
         }
         var map = wd.Map;
-        if (map == null) { root.Children.Add(Ui.Card(Ui.Text(Loc.T("Kartendaten konnten nicht gelesen werden.", "Map data could not be read."), 13, Ui.R("Danger")))); return root; }
+        if (map == null) { root.Children.Add(Ui.Card(Ui.Stack(chooser, Ui.Text(Loc.T("Kartendaten konnten nicht gelesen werden.", "Map data could not be read."), 13, Ui.R("Danger"))))); return root; }
 
-        // world save (for boss/trader positions and the matching minimap cache)
-        WorldSave ws = null;
-        if (s.World?.Uid == _uid) ws = s.World;
-        else if (!WorldCache.TryGetValue(_uid, out ws) && s.KnownWorldEntries.TryGetValue(_uid, out var we))
-        {
-            try { ws = SavePaths.LoadWorld(we); } catch { }
-            WorldCache[_uid] = ws;
-        }
+        var ws = s.World?.Uid == wd.Uid ? s.World : null;
         var img = ws != null ? MapRenderer.Load(SavePaths.MinimapCacheDir(ws)) : null;
 
         var view = new MapView(map, img) { Height = 660, Tool = _tool, BrushRadius = _radius };
         Ui.FillHeight(view, 60, 520); // grows with the window (maximized / large screens)
+        if (_viewUid != wd.Uid) { _viewUid = wd.Uid; _viewState = null; }
         if (_shotZoom) { _shotZoom = false; var home = wd.Home; view.Loaded += (_, _) => Ui.Post(() => view.CenterOn(new Vec3(home.X + 250, 0, home.Z - 150), 1.05)); }
+        else view.StartView = _viewState;
+        bool ready = false;
+        view.Loaded += (_, _) => Ui.Post(() => ready = true);
+        view.ViewChanged += () => { if (ready) _viewState = view.ViewState; };
         var pct = Ui.Display("", 22, Ui.R("Accent"));
         void UpdPct() => pct.Text = map.ExploredFraction().ToString("P1", Loc.Cur);
         UpdPct();
 
+        // ---------- markers ----------
+        var links = new List<MapLink>();
+        var worldLayers = MapLayers.ForWorld(ws, ws != null ? s.Objects : null, links);
+        var pinLayers = MapLayers.ForPins(map);
+        var me = wd.HaveLogout ? wd.Logout : wd.Home;
+        List<(MapLayer L, MapMarker M)> Found() => worldLayers.Concat(pinLayers).SelectMany(l => l.Markers.Select(m => (l, m)))
+            .Where(x => Matches(x.m.Label) || x.l.Group != "pin" && Matches(x.l.Name)).OrderBy(x => MapLayers.Dist(x.m.Pos, me)).ToList();
+
         void BuildMarkers()
         {
-            view.Markers.Clear();
-            if (_showLocations && ws != null)
-                foreach (var sp in Special)
-                {
-                    int h = Hashing.Stable(sp.P);
-                    foreach (var l in ws.Locations.Where(l => l.Hash == h))
-                        view.Markers.Add(new MapMarker { Pos = l.Pos, Glyph = sp.G, Label = Loc.T(sp.De, sp.En), Color = Ui.Hex(sp.Hex) });
-                }
-            if (_showObjects && ws != null && ws == s.World && s.Objects != null)
-                foreach (var z in s.Objects.All)
-                {
-                    if (ObjectsPage.IsPortal(z)) view.Markers.Add(new MapMarker { Pos = z.Position, Glyph = "@teleport", Label = z.GetString(ZKeys.Tag) is { Length: > 0 } tg ? tg : Loc.T("Portal", "Portal"), Color = Ui.PurpleC });
-                    else if (ObjectsPage.IsTombstone(z)) view.Markers.Add(new MapMarker { Pos = z.Position, Glyph = "@skull", Label = Loc.T("Grab: ", "Grave: ") + z.GetString(ZKeys.OwnerName), Color = Ui.DangerC });
-                    else if (ObjectsPage.IsBed(z)) view.Markers.Add(new MapMarker { Pos = z.Position, Glyph = "@bed", Label = Loc.T("Bett ", "Bed ") + z.GetString(ZKeys.OwnerName), Color = Ui.LeafC });
-                    else if (ObjectsPage.IsTamed(z)) view.Markers.Add(new MapMarker { Pos = z.Position, Glyph = "@horse", Label = z.GetString(ZKeys.TamedName) is { Length: > 0 } tn ? tn : z.Info?.Name, Color = Ui.LeafC });
-                    else if (z.Info?.Kind == "ship") view.Markers.Add(new MapMarker { Pos = z.Position, Glyph = "@ship", Label = z.Info?.Name, Color = Ui.InfoC });
-                }
-            foreach (var pin in map.Pins)
-                view.Markers.Add(new MapMarker { Pos = pin.Pos, Glyph = PinGlyph(pin.Type), Label = PinLabel(pin), Color = pin.Checked ? Ui.Hex("#7D8BA3") : Ui.Hex("#FFFFFF"), Pin = pin });
-            view.Markers.Add(new MapMarker { Pos = wd.Home, Glyph = "@bed", Label = Loc.T("Zuhause / Bett", "Home / bed"), Color = Ui.LeafC, Big = true });
-            if (wd.HaveCustomSpawn) view.Markers.Add(new MapMarker { Pos = wd.Spawn, Glyph = "@bed", Label = Loc.T("Spawnpunkt", "Spawn point"), Color = Ui.LeafC });
-            if (wd.HaveLogout) view.Markers.Add(new MapMarker { Pos = wd.Logout, Glyph = "@user", Label = Loc.T("Logout-Position", "Logout position"), Color = Ui.NeonC, Big = true });
-            if (wd.HaveDeath) view.Markers.Add(new MapMarker { Pos = wd.Death, Glyph = "@skull", Label = Loc.T("Grab", "Tombstone"), Color = Ui.DangerC });
+            view.Markers.Clear(); view.Links = new();
+            if (_search.Length > 0) view.Markers.AddRange(Found().Select(x => x.M).Reverse()); // the search shows hits from every layer
+            else
+            {
+                foreach (var g in new[] { "resource", "dungeon", "place" }) foreach (var l in worldLayers.Where(l => l.Group == g && l.On)) view.Markers.AddRange(l.Markers);
+                bool done = pinLayers.FirstOrDefault(l => l.Id == MapLayers.CheckedId)?.On ?? true;
+                foreach (var l in pinLayers.Where(l => l.On)) view.Markers.AddRange(l.Markers.Where(m => done || !m.Pin.Checked));
+                foreach (var l in worldLayers.Where(l => l.Group == "world" && l.On)) view.Markers.AddRange(l.Markers);
+                if (worldLayers.FirstOrDefault(l => l.Id == MapLayers.LinksId)?.On == true) view.Links = links;
+            }
+            foreach (var l in MapLayers.ForPositions(wd).Where(l => l.On)) view.Markers.AddRange(l.Markers);
             view.Layout();
         }
+        void PinsChanged() { pinLayers = MapLayers.ForPins(map); BuildMarkers(); BuildSide(); }
         BuildMarkers();
 
-        var pinList = new StackPanel();
-        var pinTitle = Ui.Text("", 11, Ui.R("TextMute"), FontWeights.SemiBold);
-        var positions = new StackPanel();
+        var body = new StackPanel();
         view.Changed += () => { s.Changed(); UpdPct(); };
         view.PinRequested += pos =>
         {
             map.Pins.Add(new Pin { Name = Loc.T("Markierung", "Marker"), Pos = pos, Type = 3, OwnerId = 0 });
-            s.Changed(); BuildMarkers(); BuildPins(); s.Toast(Loc.T("Markierung gesetzt", "Pin added"));
+            s.Changed(); PinsChanged(); s.Toast(Loc.T("Markierung gesetzt", "Pin added"));
         };
         view.TeleportRequested += pos =>
         {
             float h = Math.Max(view.HeightAt(pos.X, pos.Z), 30f) + 1.5f;
             wd.HaveLogout = true; wd.Logout = new Vec3(pos.X, h, pos.Z);
-            s.Changed(); BuildMarkers(); BuildPositions(); s.Toast(Loc.T("Du erscheinst beim nächsten Login hier", "You will appear here on next login"));
+            s.Changed(); BuildMarkers(); BuildSide(); s.Toast(Loc.T("Du erscheinst beim nächsten Login hier", "You will appear here on next login"));
         };
         view.HomeRequested += pos =>
         {
             float h = Math.Max(view.HeightAt(pos.X, pos.Z), 30f) + 1.5f;
             wd.Home = new Vec3(pos.X, h, pos.Z);
-            s.Changed(); BuildMarkers(); BuildPositions(); s.Toast(Loc.T("Zuhause gesetzt", "Home set"));
+            s.Changed(); BuildMarkers(); BuildSide(); s.Toast(Loc.T("Zuhause gesetzt", "Home set"));
         };
+        view.PinClicked += pin => { view.CenterOn(pin.Pos, 2.5); s.Toast(PinLabel(pin)); };
 
         // ---------- side panel ----------
-        void BuildPositions()
+        void BuildSide()
         {
-            positions.Children.Clear();
-            positions.Children.Add(PosRow("@user", Loc.T("Logout", "Logout"), wd.HaveLogout ? wd.Logout : (Vec3?)null, () => view.CenterOn(wd.Logout, 2.5), () => { wd.HaveLogout = false; s.Changed(); BuildMarkers(); s.Refresh(); }));
-            positions.Children.Add(PosRow("@bed", Loc.T("Zuhause", "Home"), wd.Home, () => view.CenterOn(wd.Home, 2.5), null));
-            positions.Children.Add(PosRow("@skull", Loc.T("Grab", "Tombstone"), wd.HaveDeath ? wd.Death : (Vec3?)null, () => view.CenterOn(wd.Death, 2.5), () => { wd.HaveDeath = false; s.Changed(); BuildMarkers(); s.Refresh(); }));
+            Detach(pct);
+            body.Children.Clear();
+            if (_search.Length > 0) { Results(); return; }
+            body.Children.Add(Ui.Segmented(new[] { (0, Loc.T("Ebenen", "Layers")), (1, Loc.T("Bearbeiten", "Edit")), (2, Loc.T("Markierungen", "Pins")) }, _tab, v => { _tab = v; BuildSide(); }).M(0, 0, 0, 14));
+            if (_tab == 1) EditTab(); else if (_tab == 2) PinsTab(); else LayersTab();
         }
-        BuildPositions();
-        void BuildPins()
+
+        void LayersTab()
         {
-            pinList.Children.Clear();
-            pinTitle.Text = Loc.T("MARKIERUNGEN", "PINS") + $"  ({map.Pins.Count})";
-            foreach (var pin in map.Pins.ToList())
+            Group(Loc.T("DEINE MARKIERUNGEN", "YOUR PINS"), pinLayers, null);
+            Group(Loc.T("DEINE POSITIONEN", "YOUR POSITIONS"), MapLayers.ForPositions(wd), null);
+            if (ws == null) { body.Children.Add(Ui.Mute(Loc.T("Welt nicht auf diesem PC – Portale, Bosse und Dungeons sind unbekannt.", "World not on this PC – portals, bosses and dungeons are unknown."), 11, true)); return; }
+            Group(Loc.T("GEBAUT & BESITZ", "BUILT & OWNED"), worldLayers.Where(l => l.Group == "world"), null);
+            Group(Loc.T("BOSSE & HÄNDLER", "BOSSES & TRADERS"), worldLayers.Where(l => l.Group == "place"), null);
+            Group(Loc.T("DUNGEONS", "DUNGEONS"), worldLayers.Where(l => l.Group == "dungeon"), Loc.T("Ganze Karte, auch unerkundete Gebiete.", "Whole map, including unexplored areas."));
+            Group(Loc.T("ROHSTOFFE", "RESOURCES"), worldLayers.Where(l => l.Group == "resource"), Loc.T("Erz steht erst in der Weltdatei, wenn jemand in der Gegend war.", "Ore is only in the world file where somebody has already been."));
+        }
+
+        void Group(string title, IEnumerable<MapLayer> layers, string hint)
+        {
+            var shown = layers.Where(l => (l.Count ?? l.Markers.Count) > 0).ToList();
+            if (shown.Count == 0) return;
+            var all = new StackPanel(); var wrap = new WrapPanel();
+            void Head() // "All off" as long as something is shown, also after switching a single layer
             {
-                var name = Ui.TextField(pin.Name, v => { pin.Name = v; s.Changed(); BuildMarkers(); }, 150);
-                name.Tip(PinLabel(pin));
-                var row = Ui.Split(Ui.Row(Ui.Icon(PinGlyph(pin.Type), 14, Ui.R("Accent")).M(0, 0, 8, 0), name),
-                    Ui.Row(Ui.Ghost("", () => view.CenterOn(pin.Pos, 2.5), "@target", Loc.T("Zentrieren", "Centre")),
-                           Ui.Ghost("", () => { map.Pins.Remove(pin); s.Changed(); BuildPins(); BuildMarkers(); }, "", Loc.T("Löschen", "Delete"))), 4);
-                pinList.Children.Add(row.M(0, 2, 0, 2));
+                bool any = shown.Any(l => l.On);
+                all.Children.Clear();
+                all.Children.Add(Ui.Ghost(any ? Loc.T("Alle aus", "All off") : Loc.T("Alle an", "All on"), () => { foreach (var l in shown) l.On = !any; BuildMarkers(); Head(); Chips(); }));
             }
-            if (map.Pins.Count == 0) pinList.Children.Add(Ui.Mute(Loc.T("Keine Markierungen.", "No pins."), 12));
+            void Chips()
+            {
+                wrap.Children.Clear();
+                foreach (var l in shown) wrap.Children.Add(Widgets.LayerChip(l.Glyph, l.Name, l.Count ?? l.Markers.Count, l.Color, () => l.On, v => { l.On = v; BuildMarkers(); Head(); }));
+            }
+            Head(); Chips();
+            body.Children.Add(Ui.Split(Ui.Text(title, 11, Ui.R("TextMute"), FontWeights.SemiBold), all).M(0, 0, 0, 4));
+            body.Children.Add(wrap);
+            if (hint != null) body.Children.Add(Ui.Mute(hint, 10.5, true).M(0, 0, 0, 2));
+            body.Children.Add(new Border { Height = 10 });
         }
-        BuildPins();
-        view.PinClicked += pin => { view.CenterOn(pin.Pos, 2.5); s.Toast(PinLabel(pin)); };
+
+        void EditTab()
+        {
+            foreach (var e in new UIElement[]
+            {
+                Ui.Row(Ui.Mute(Loc.T("ERKUNDET  ", "EXPLORED  "), 10.5), pct),
+                Ui.Bar(map.ExploredFraction(), 1, Ui.R("AccentGrad")).M(0, 4, 0, 14),
+                Ui.Field(Loc.T("Pinselgröße", "Brush size"), Ui.SliderRow(_radius, 4, 160, v => { _radius = (int)v; view.BrushRadius = _radius; }, 0, " px")),
+                Ui.Row(Ui.Accent(Loc.T("Alles aufdecken", "Reveal all"), () => { Array.Fill(map.Explored, (byte)1); view.RefreshFogAll(); s.Changed(); UpdPct(); }, "@sun").M(0, 0, 8, 0),
+                       Ui.Btn(Loc.T("Alles verdecken", "Hide all"), () => { Array.Clear(map.Explored); Array.Clear(map.ExploredOthers); view.RefreshFogAll(); s.Changed(); UpdPct(); }, "@moon")),
+                ImportRow(s, c, wd, map, () => { view.RefreshFogAll(); UpdPct(); PinsChanged(); }),
+                Ui.Divider(14, 10),
+                Ui.Text(Loc.T("POSITIONEN", "POSITIONS"), 11, Ui.R("TextMute"), FontWeights.SemiBold),
+                PosRow("@user", Loc.T("Logout", "Logout"), wd.HaveLogout ? wd.Logout : (Vec3?)null, () => view.CenterOn(wd.Logout, 2.5), () => { wd.HaveLogout = false; s.Changed(); BuildMarkers(); BuildSide(); }),
+                PosRow("@bed", Loc.T("Zuhause", "Home"), wd.Home, () => view.CenterOn(wd.Home, 2.5), null),
+                PosRow("@skull", Loc.T("Grab", "Tombstone"), wd.HaveDeath ? wd.Death : (Vec3?)null, () => view.CenterOn(wd.Death, 2.5), () => { wd.HaveDeath = false; s.Changed(); BuildMarkers(); BuildSide(); }),
+                Ui.Mute(Loc.T("Tipp: Werkzeug „Teleport“ wählen und auf die Karte klicken – du erscheinst beim nächsten Einloggen dort.", "Tip: pick the “Teleport” tool and click the map – you will spawn there on your next login."), 11, true).M(0, 6, 0, 0),
+            }) if (e != null) body.Children.Add(e);
+        }
+
+        void PinsTab()
+        {
+            if (ws != null)
+                body.Children.Add(Ui.Btn(Loc.T("Bosse & Händler eintragen", "Add bosses & traders"), () =>
+                {
+                    int n = 0;
+                    foreach (var sp in MapLayers.Special.Where(x => x.Pin != null))
+                    {
+                        int h = Hashing.Stable(sp.P);
+                        foreach (var l in ws.Locations.Where(l => l.Hash == h))
+                        {
+                            if (map.Pins.Any(p => Math.Abs(p.Pos.X - l.Pos.X) < 5 && Math.Abs(p.Pos.Z - l.Pos.Z) < 5)) continue;
+                            map.Pins.Add(new Pin { Name = sp.Pin, Pos = l.Pos, Type = sp.G == "@crown" ? 9 : 3 }); n++;
+                        }
+                    }
+                    if (n > 0) s.Changed();
+                    PinsChanged(); s.Toast("+" + n + Loc.T(" Markierungen", " pins"));
+                }, "@pin").M(0, 0, 0, 12).HA(HorizontalAlignment.Left));
+            var list = new StackPanel();
+            foreach (var pin in map.Pins.Take(_pinRows)) list.Children.Add(PinRow(pin));
+            if (map.Pins.Count == 0) list.Children.Add(Ui.Mute(Loc.T("Keine Markierungen.", "No pins."), 12));
+            if (map.Pins.Count > _pinRows) list.Children.Add(Ui.Btn(Loc.F("Weitere anzeigen ({0})", "Show more ({0})", map.Pins.Count - _pinRows), () => { _pinRows += 100; BuildSide(); }).M(0, 8, 0, 0).HA(HorizontalAlignment.Left));
+            body.Children.Add(Ui.Text(Loc.T("MARKIERUNGEN", "PINS") + $"  ({map.Pins.Count})", 11, Ui.R("TextMute"), FontWeights.SemiBold));
+            body.Children.Add(list.M(0, 6, 0, 0));
+        }
+
+        UIElement PinRow(Pin pin)
+        {
+            var name = Ui.TextField(pin.Name, v => { pin.Name = v; s.Changed(); pinLayers = MapLayers.ForPins(map); BuildMarkers(); }, 165);
+            name.Tip(PinLabel(pin));
+            return Ui.Split(Ui.Row(Ui.Icon(PinGlyph(pin.Type), 14, Ui.R("Accent")).M(0, 0, 8, 0), name),
+                Ui.Row(Ui.Ghost("", () => view.CenterOn(pin.Pos, 2.5), "@target", Loc.T("Zentrieren", "Centre")),
+                       Ui.Ghost("", () => { map.Pins.Remove(pin); s.Changed(); PinsChanged(); }, "\uE74D", Loc.T("Löschen", "Delete"))), 4).M(0, 2, 0, 2);
+        }
+
+        void Results()
+        {
+            var hits = Found();
+            body.Children.Add(Ui.Mute(hits.Count == 0 ? Loc.T("Nichts gefunden.", "Nothing found.") : Loc.F("{0} Treffer, nächste zuerst", "{0} hits, nearest first", Loc.N(hits.Count)), 11).M(0, 0, 0, 6));
+            foreach (var (l, m) in hits.Take(40))
+            {
+                var mm = m;
+                var row = new Border
+                {
+                    Padding = new Thickness(8, 5, 8, 5), CornerRadius = new CornerRadius(6), Background = Ui.B(Ui.Hex("#0B111A")), Margin = new Thickness(0, 0, 0, 4),
+                    Child = Ui.Columns((Ui.Icon(m.Glyph, 13, Ui.B(m.Color)).M(0, 0, 9, 0), 0), (Ui.Stack(Ui.Text(string.IsNullOrEmpty(m.Label) ? l.Name : m.Label, 12.5, null, null, true), l.Group == "pin" || l.Group == "world" && !m.Label.StartsWith(l.Name) ? Ui.Mute(l.Group == "pin" ? Loc.T("Markierung", "Marker") : l.Name, 10) : null), 1), (Ui.Mute(Loc.Distance(MapLayers.Dist(m.Pos, me)), 11).M(8, 0, 0, 0), 0)),
+                };
+                Ui.OnClick(row, () => view.CenterOn(mm.Pos, 2));
+                body.Children.Add(row.Hand());
+            }
+            if (hits.Count > 40) body.Children.Add(Ui.Mute(Loc.F("und {0} weitere", "and {0} more", Loc.N(hits.Count - 40)), 11));
+        }
+
+        var search = Ui.TextField(_search, _ => { }, 232);
+        search.Tip(Loc.T("z. B. Kupfer, Portalname, Grabkammern", "e.g. copper, a portal name, burial chambers"));
+        search.TextChanged += (_, _) => { var t = (search.Text ?? "").Trim(); if (t == _search) return; _search = t; BuildMarkers(); BuildSide(); };
+        BuildSide();
 
         var tools = Ui.Segmented(new[]
         {
             (MapTool.Pan, Loc.T("✋ Bewegen", "✋ Pan")), (MapTool.Reveal, Loc.T("☀ Aufdecken", "☀ Reveal")), (MapTool.Hide, Loc.T("☁ Verdecken", "☁ Hide")),
             (MapTool.Pin, Loc.T("📍 Markierung", "📍 Pin")), (MapTool.Teleport, Loc.T("✦ Teleport", "✦ Teleport")), (MapTool.Home, Loc.T("⌂ Zuhause", "⌂ Home")),
-        }, _tool, t => { _tool = t; view.Tool = t; });
+        }, _tool, t =>
+        {
+            _tool = t; view.Tool = t;
+            int tab = t is MapTool.Reveal or MapTool.Hide ? 1 : _tab; // the brush size is there
+            if (tab != _tab) { _tab = tab; BuildSide(); }
+        });
 
-        var side = Ui.Stack(
-            Ui.Field(Loc.T("Welt", "World"), chooser),
-            s.KnownWorldEntries.Keys.Any(u => c.WorldByUid(u) == null) ? Ui.Mute(Loc.T("Nur Welten, die dieser Charakter betreten hat.", "Only worlds this character has entered."), 11, true).M(0, -6, 0, 12) : null,
-            Ui.Row(Ui.Mute(Loc.T("ERKUNDET  ", "EXPLORED  "), 10.5), pct),
-            Ui.Bar(map.ExploredFraction(), 1, Ui.R("AccentGrad")).M(0, 4, 0, 14),
-            Ui.Field(Loc.T("Pinselgröße", "Brush size"), Ui.SliderRow(_radius, 4, 160, v => { _radius = (int)v; view.BrushRadius = _radius; }, 0, " px")),
-            Ui.Row(Ui.Accent(Loc.T("Alles aufdecken", "Reveal all"), () => { Array.Fill(map.Explored, (byte)1); view.RefreshFogAll(); s.Changed(); UpdPct(); }, "@sun").M(0, 0, 8, 0),
-                   Ui.Btn(Loc.T("Alles verdecken", "Hide all"), () => { Array.Clear(map.Explored); Array.Clear(map.ExploredOthers); view.RefreshFogAll(); s.Changed(); UpdPct(); }, "@moon")),
-            Ui.Toggle(Loc.T("Bosse & Händler zeigen", "Show bosses & traders"), _showLocations, v => { _showLocations = v; BuildMarkers(); }).M(0, 14, 0, 0),
-            ws == s.World ? Ui.Toggle(Loc.T("Portale, Betten, Tiere, Schiffe", "Portals, beds, animals, ships"), _showObjects, v => { _showObjects = v; BuildMarkers(); }).M(0, 8, 0, 0) : null,
-            ImportRow(s, c, wd, map, () => { view.RefreshFogAll(); UpdPct(); BuildPins(); BuildMarkers(); }),
-            ws != null ? Ui.Btn(Loc.T("Als Markierungen eintragen", "Add them as pins"), () =>
-            {
-                int n = 0;
-                foreach (var sp in Special.Where(x => x.Pin != null))
-                {
-                    int h = Hashing.Stable(sp.P);
-                    foreach (var l in ws.Locations.Where(l => l.Hash == h))
-                    {
-                        if (map.Pins.Any(p => Math.Abs(p.Pos.X - l.Pos.X) < 5 && Math.Abs(p.Pos.Z - l.Pos.Z) < 5)) continue;
-                        map.Pins.Add(new Pin { Name = sp.Pin, Pos = l.Pos, Type = sp.G == "@crown" ? 9 : 3 }); n++;
-                    }
-                }
-                s.Changed(); BuildPins(); BuildMarkers(); s.Toast("+" + n + Loc.T(" Markierungen", " pins"));
-            }, "@pin").M(0, 8, 0, 0).HA(HorizontalAlignment.Left) : Ui.Mute(Loc.T("Welt nicht auf diesem PC – Boss-Positionen unbekannt.", "World not on this PC – boss positions unknown."), 11, true).M(0, 6, 0, 0),
-            Ui.Divider(14, 10),
-            Ui.Text(Loc.T("POSITIONEN", "POSITIONS"), 11, Ui.R("TextMute"), FontWeights.SemiBold),
-            positions,
-            Ui.Mute(Loc.T("Tipp: Werkzeug „Teleport“ wählen und auf die Karte klicken – du erscheinst beim nächsten Einloggen dort.", "Tip: pick the “Teleport” tool and click the map – you will spawn there on your next login."), 11, true).M(0, 6, 0, 0),
-            Ui.Divider(12, 10),
-            pinTitle,
-            new ScrollViewer { Content = pinList, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }.M(0, 6, 0, 0));
+        // the side panel scrolls on its own, so the map stays in view
+        var scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 600 };
+        view.SizeChanged += (_, e) => scroll.MaxHeight = Math.Max(320, e.NewSize.Height - (chooser == null ? 20 : 90));
+        var side = Ui.Stack(chooser,
+            Ui.Field(Loc.T("Auf der Karte suchen", "Search the map"), Ui.Row(Ui.Icon("@search", 14, Ui.R("Neon")).M(2, 0, 9, 0), search, Ui.Ghost("", () => search.Text = "", "@x", Loc.T("Suche leeren", "Clear search")))),
+            scroll);
 
-        var mapCard = Ui.Card(Ui.Stack(Ui.Split(tools, Ui.Btn(Loc.T("Einpassen", "Fit"), () => view.Fit(), "@target")), new Border
+        var fit = Ui.Btn(Loc.T("Einpassen", "Fit"), () => view.Fit(), "@target"); fit.VerticalAlignment = VerticalAlignment.Top;
+        var mapCard = Ui.Card(Ui.Stack(Ui.Split(tools, fit), new Border
         {
             Child = view, CornerRadius = new CornerRadius(6), ClipToBounds = true, Margin = new Thickness(0, 12, 0, 0), BorderBrush = Ui.B(Ui.Hex("#22324A")), BorderThickness = new Thickness(1),
         }, img == null ? Ui.Mute(NoMapReason(s, ws), 11, true).M(2, 8, 0, 0) : null), new Thickness(14));
         root.Children.Add(Ui.Columns((mapCard, 1), (new Border { Width = 14 }, 0), (Ui.Card(side, new Thickness(18)).W(350), 0)));
         return root;
+    }
+
+    /// <summary>Every word of the search must occur; a plural "s" does not matter ("mines" finds "Infested Mine").</summary>
+    private static bool Matches(string text) => !string.IsNullOrEmpty(text) && _search.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(w =>
+        text.Contains(w, StringComparison.CurrentCultureIgnoreCase) || w.Length > 3 && w.EndsWith('s') && text.Contains(w[..^1], StringComparison.CurrentCultureIgnoreCase));
+    private static string UnknownName(WorldData w) => Loc.T("Unbekannte Welt ", "Unknown world ") + w.Uid;
+    private static void Detach(FrameworkElement e) { if (e.Parent is Panel p) p.Children.Remove(e); }
+
+    /// <summary>The world chosen at the top is one this character has never been to: offer those it knows.</summary>
+    private static UIElement NotEntered(Session s, Character c, List<WorldData> remote)
+    {
+        var wrap = new WrapPanel();
+        foreach (var w in c.Worlds)
+            if (s.KnownWorldEntries.TryGetValue(w.Uid, out var e)) wrap.Children.Add(Ui.Accent(s.WorldNameFor(w.Uid) ?? e.Name, () => s.SelectWorldSink?.Invoke(e), "@globe").M(0, 0, 8, 8));
+        foreach (var w in remote) wrap.Children.Add(Ui.Btn(UnknownName(w), () => { _remote = w.Uid; s.Refresh(); }, "@globe").M(0, 0, 8, 8));
+        return Ui.Card(Ui.Stack(Ui.Text(Loc.F("{0} war noch nie in „{1}“.", "{0} has never been to “{1}”.", c.Name, s.World?.DisplayName), 15, null, FontWeights.SemiBold),
+            Ui.Dim(Loc.T("Die erkundete Karte steckt im Charakter. Er kennt diese Welten:", "The explored map is stored in the character. It knows these worlds:"), 13, true).M(0, 4, 0, 14), wrap));
     }
 
     private static string NoMapReason(Session s, WorldSave ws)
@@ -253,9 +330,9 @@ public sealed class MapPage : PageBase
 
     public static string PinGlyph(int t) => t switch
     {
-        0 => "@flame", 1 => "@home", 2 => "@hammer", 3 => "@pin", 4 => "@skull", 5 => "@bed", 6 => "@mountain", 9 => "@crown", 10 => "@user",
+        0 => "@flame", 1 => "@home", 2 => "@hammer", 3 => "@dot", 4 => "@skull", 5 => "@bed", 6 => "@teleport", 9 => "@crown", 10 => "@user",
         14 or 15 or 16 => "@star", 17 => "@feather", _ => "@pin",
     };
 
-    private static string PinLabel(Pin p) => p.Name.StartsWith('$') ? GameDb.Text(p.Name) : p.Name;
+    public static string PinLabel(Pin p) => p.Name.StartsWith("$hud_pin_hildir") ? MapLayers.HildirName(p.Name[^1] == '1' ? "Hildir_crypt" : p.Name[^1] == '2' ? "Hildir_cave" : "") : p.Name == "$hud_pin_dnboss" ? Loc.T("Aesir-Übergang", "Aesir Passage") : p.Name.StartsWith('$') ? GameDb.Text(p.Name) : p.Name;
 }

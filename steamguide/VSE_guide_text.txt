@@ -1,5 +1,5 @@
 ############################################################################
-#  STEAM GUIDE – Valheim Save Editor 1.4 (English)
+#  STEAM GUIDE – Valheim Save Editor 1.5 (English)
 #  LIVE: https://steamcommunity.com/sharedfiles/filedetails/?id=3853690903  (posted 2026-12-10, public)
 #  To update: edit that guide – do not create a new one. Images there: previewid 49129837-49129847 = VSE_01-11.
 #  Lines starting with # are notes, do not copy them.
@@ -9,7 +9,7 @@
 ############################################################################
 
 # ===== TITLE =====
-Valheim Save Editor 1.4 – Character, Inventory, Skills, World Map, Bosses, Chests & Portals
+Valheim Save Editor 1.5 – Character, Inventory, Skills, World Map, Bosses, Chests & Portals
 
 # ===== DESCRIPTION =====
 Free save editor for Valheim 1.0 (Windows and Linux / Steam Deck). Edit your viking – inventory, skills, trophies, recipes, the real world map with teleport – and your world: bosses, world modifiers, chest contents, portals, tamed animals. Automatic backups, English, German and Russian.
@@ -179,7 +179,11 @@ The real map of your world, drawn from the minimap data Valheim stores for every
 [*][b]Pin[/b] – set map pins; rename or delete them in the list on the right
 [*][b]Teleport[/b] – click anywhere and you spawn there on your next login
 [*][b]Home[/b] – set your home point (bed spawn)
-[*]Show [b]bosses & traders[/b] and [b]portals, beds, animals, ships[/b] – and add them as pins to your in-game map
+[*][b]Layers[/b]: switch your pins (by symbol), portals, portal links, ships (also from mods), beds, animals, tombstones, bosses and traders on and off separately
+[*][b]Dungeons[/b] of the whole map: burial chambers, crypts, caves, infested mines, Hildir's quests and more. [b]Resources[/b]: Jotunn remains, tar pits, drake nests, flametal – and ore deposits where somebody has already been
+[*][b]Search[/b] for a pin, a portal, a dungeon or an ore – nearest hit first
+[*]Move the mouse over a spot to see everything there, also markers covered by others
+[*][b]Pins → Add bosses & traders[/b] writes them into your in-game map
 [*][b]Merge map from another character[/b] – like the cartography table
 [/list]
 
@@ -274,6 +278,17 @@ The editor only touches the character and world files you edit, makes a backup b
 # SECTION 10 – title:
 Changelog & link
 ############################################################################
+
+[h1]Version 1.5[/h1]
+[list]
+[*]Smooth map even with hundreds of pins
+[*]Layers: every pin symbol and every kind of object can be switched on and off separately
+[*]Portal links: lines between connected portals
+[*]Dungeons and resources on the map (off by default), also in worlds made with Riverheim
+[*]Search for pins, portals, dungeons and ore
+[*]Pages no longer flash after a click when scrolled down
+[*]Ships added by mods show up with their name; Deep North boss added; only one world picker
+[/list]
 
 [h1]Version 1.4[/h1]
 [list]

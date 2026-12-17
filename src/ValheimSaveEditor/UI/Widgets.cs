@@ -22,6 +22,23 @@ public static class Widgets
         return Ui.Icon(fallback, size * 0.55, fg ?? Ui.R("TextDim"));
     }
 
+    /// <summary>Round switch for a map layer: coloured when on, grey when off.</summary>
+    public static Border LayerChip(string glyph, string label, int count, Color c, Func<bool> on, Action<bool> set)
+    {
+        var b = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(9, 4, 10, 4), Margin = new Thickness(0, 0, 6, 6), HorizontalAlignment = HorizontalAlignment.Left };
+        void Paint()
+        {
+            bool v = on();
+            var fg = v ? Ui.B(c) : Ui.R("TextMute");
+            b.Background = v ? Ui.B(c, 30) : Ui.B(Ui.Hex("#0B111A"));
+            b.BorderBrush = v ? Ui.B(c, 130) : Ui.B(Ui.Hex("#22324A"));
+            b.Child = Ui.Row(Ui.Icon(v ? glyph : "@eyeoff", 11, fg).M(0, 0, 7, 0), Ui.Text(label, 11.5, v ? Ui.R("Text") : fg, FontWeights.SemiBold), Ui.Text(Loc.N(count), 10.5, fg).M(7, 0, 0, 0));
+        }
+        Paint();
+        Ui.OnClick(b, () => { set(!on()); Paint(); });
+        return b.Hand();
+    }
+
     public static Color QualityColor(int q) => q switch { <= 1 => Ui.Hex("#9AA8BE"), 2 => Ui.LeafC, 3 => Ui.InfoC, 4 => Ui.PurpleC, _ => Ui.GoldC };
 
     /// <summary>Inventory slot: icon, stack, quality, durability bar, equipped glow.</summary>

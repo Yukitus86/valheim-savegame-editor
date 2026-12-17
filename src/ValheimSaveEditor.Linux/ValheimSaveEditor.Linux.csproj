@@ -9,9 +9,9 @@
     <AssemblyName>ValheimSaveEditor</AssemblyName>
     <RootNamespace>VSE</RootNamespace>
     <DefineConstants>$(DefineConstants);AVALONIA</DefineConstants>
-    <Version>1.4.0</Version>
-    <FileVersion>1.4.0.0</FileVersion>
-    <AssemblyVersion>1.4.0.0</AssemblyVersion>
+    <Version>1.5.0</Version>
+    <FileVersion>1.5.0.0</FileVersion>
+    <AssemblyVersion>1.5.0.0</AssemblyVersion>
     <Product>Valheim Savegame Editor</Product>
     <Copyright>Release 1.0</Copyright>
     <ApplicationIcon>..\ValheimSaveEditor\app.ico</ApplicationIcon>
@@ -42,6 +42,7 @@
     <Compile Include="..\ValheimSaveEditor\UI\IconData.cs" Link="Shared\UI\IconData.cs" />
     <Compile Include="..\ValheimSaveEditor\UI\Widgets.cs" Link="Shared\UI\Widgets.cs" />
     <Compile Include="..\ValheimSaveEditor\UI\ItemGrid.cs" Link="Shared\UI\ItemGrid.cs" />
+    <Compile Include="..\ValheimSaveEditor\UI\MapMarkers.cs" Link="Shared\UI\MapMarkers.cs" />
     <Compile Include="..\ValheimSaveEditor\UI\Pages\*.cs" Link="Shared\UI\Pages\%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\ValheimSaveEditor\Data\gamedata.json.gz" LogicalName="gamedata.json.gz" Link="Shared\gamedata.json.gz" />
     <EmbeddedResource Include="..\ValheimSaveEditor\Data\gamedata_ru.json.gz" LogicalName="gamedata_ru.json.gz" Link="Shared\gamedata_ru.json.gz" />

@@ -62,7 +62,7 @@ public sealed class MainWindow : Window, Ui.IHost
             BuildChrome(); ShowPage(_current, false);
         };
         _s.NavigateSink = t => { var p = _pages.FirstOrDefault(x => x.GetType() == t); if (p != null) ShowPage(p, true); };
-        _s.SelectWorldSink = e => LoadWorld(e, false);
+        _s.SelectWorldSink = async e => { if (await ConfirmDiscard(false)) LoadWorld(e, false); };
         _s.DirtyChanged += () => Dispatcher.UIThread.Post(() => { UpdateStatus(); BuildFooter(); });
         Content = BuildLayout();
 
@@ -297,10 +297,16 @@ public sealed class MainWindow : Window, Ui.IHost
 
     // ------------------------------------------------------------------ pages
 
+    /// <summary>Scroll areas inside a page (side panels, lists).</summary>
+    private static List<ScrollViewer> Scrollers(Control root) =>
+        Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(root).OfType<ScrollViewer>().Where(s => s.TemplatedParent is null).ToList();
+
     private void ShowPage(PageBase p, bool animate)
     {
         // refreshing the same page (e.g. after "Add") keeps the scroll position
-        double keep = !animate && ReferenceEquals(_current, p) ? _scroll.Offset.Y : -1;
+        bool same = !animate && ReferenceEquals(_current, p);
+        double keep = same ? _scroll.Offset.Y : 0;
+        var inner = same ? Scrollers(_pageHost).Select(x => x.Offset).ToList() : null;
         _current = p;
         foreach (var rb in _nav.Children.OfType<RadioButton>()) rb.IsChecked = rb.Tag == p;
         var tag = Ui.Text("VALHEIM://" + p.GetType().Name.Replace("Page", "").ToUpperInvariant(), 10.5, Ui.R("Neon"), FontWeight.SemiBold);
@@ -319,8 +325,15 @@ public sealed class MainWindow : Window, Ui.IHost
         }
         var root = Ui.Stack(header, body);
         _pageHost.Content = root;
-        _scroll.Offset = new Vector(0, 0);
-        if (keep > 0) Dispatcher.UIThread.Post(() => _scroll.Offset = new Vector(0, keep), DispatcherPriority.Loaded);
+        // Lay out and scroll before the next picture is drawn: otherwise the top of the page flashes up after every click.
+        _scroll.UpdateLayout();
+        if (inner != null)
+        {
+            var now = Scrollers(_pageHost);
+            if (now.Count == inner.Count) for (int i = 0; i < now.Count; i++) now[i].Offset = inner[i];
+        }
+        _scroll.Offset = new Vector(0, keep);
+        _scroll.UpdateLayout();
         if (animate) Ui.FadeIn(root, 12);
         BuildFooter();
     }
@@ -354,7 +367,7 @@ public sealed class MainWindow : Window, Ui.IHost
             _worlds = Directory.GetDirectories(Path.Combine(demo, "worlds")).Select(d => new SaveEntry { Path = d, Name = Path.GetFileName(d), Modified = Directory.GetLastWriteTime(d) }).ToList();
         }
         _s.AllCharacters = _chars;
-        _s.KnownWorlds.Clear(); _s.KnownWorldEntries.Clear(); _s.UnreadableWorlds.Clear(); MapPage.ForgetWorlds();
+        _s.KnownWorlds.Clear(); _s.KnownWorldEntries.Clear(); _s.UnreadableWorlds.Clear();
         foreach (var w in _worlds)
         {
             try

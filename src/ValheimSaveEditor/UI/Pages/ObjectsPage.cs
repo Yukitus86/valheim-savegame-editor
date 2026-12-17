@@ -26,7 +26,9 @@ public sealed class ObjectsPage : PageBase
 
     public static bool IsTombstone(Zdo z) => z.PrefabName.StartsWith("Player_tombstone", StringComparison.OrdinalIgnoreCase);
     public static bool IsContainer(Zdo z) => !IsTombstone(z) && (z.GetBytes(ZKeys.Items) != null || GameDb.ContainerSize(z.PrefabName) != null) && z.Info?.Kind != "ship" && z.Info?.Kind != "creature" && z.Info?.Kind != "tameable";
-    public static bool IsPortal(Zdo z) => z.Info?.Kind == "portal" && (z.ConnType != 0 || z.Strings.Any(s => s.Key == ZKeys.Tag) || z.PrefabName.StartsWith("portal", StringComparison.OrdinalIgnoreCase));
+    /// <summary>Ships of the game, and ships added by mods: only ships store a rudder and a speed.</summary>
+    public static bool IsShip(Zdo z) => z.Info is { } i ? i.Kind == "ship" : z.Floats.Any(f => f.Key == ZKeys.Rudder) && z.Ints.Any(f => f.Key == ZKeys.Forward);
+    public static bool IsPortal(Zdo z) => z.Info == null ? (z.ConnType & 0xF) == 1 : z.Info.Kind == "portal" && (z.ConnType != 0 || z.Strings.Any(s => s.Key == ZKeys.Tag) || z.PrefabName.StartsWith("portal", StringComparison.OrdinalIgnoreCase));
     public static bool IsTamed(Zdo z) => z.GetInt(ZKeys.Tamed) == 1;
     public static bool IsCreature(Zdo z) => z.Info?.Kind is "creature" or "tameable";
     public static bool IsBed(Zdo z) => z.PrefabName.Contains("bed", StringComparison.OrdinalIgnoreCase) && (z.Longs.Any(l => l.Key == ZKeys.Owner) || z.Strings.Any(x => x.Key == ZKeys.OwnerName));

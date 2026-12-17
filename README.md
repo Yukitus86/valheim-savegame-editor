@@ -4,7 +4,7 @@
 
 # ⚔️ Valheim – Savegame Editor
 
-**Release 1.4 · Windows & Linux / Steam Deck · English · Deutsch · Русский · for Valheim 1.0.x**
+**Release 1.5 · Windows & Linux / Steam Deck · English · Deutsch · Русский · for Valheim 1.0.x**
 
 [![release](https://img.shields.io/github/v/release/Yukitus86/valheim-savegame-editor?label=release&color=0078D6)](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/Yukitus86/valheim-savegame-editor/total?label=downloads&color=4c1)](https://github.com/Yukitus86/valheim-savegame-editor/releases)
@@ -50,7 +50,7 @@ in a dark futuristic HUD design.
 | 🎒 **Inventory** | 8 × N grid with the game's icons, drag & drop (stacks merge), stack / quality / durability / style / equipped / world level / crafter, searchable item browser with all 994 items, repair · fill · max quality · sort, save & load loadouts. |
 | ⭐ **Skills** | All 24 skills with icons, sliders and presets (all 100 / 50 / +10 / 0). |
 | 📜 **Discoveries** | Trophy wall, known recipes, build pieces per tool, crafting-station levels, discovered items and biomes – click to toggle. |
-| 🗺️ **Real world map** | Rendered from the game's own minimap data: fog-of-war brush, pins, boss & trader locations, portals, beds, graves, tamed animals, ships. **Teleport** (set your logout point) and set **home** by clicking. Merge the map of another character. |
+| 🗺️ **Real world map** | Rendered from the game's own minimap data: fog-of-war brush, pins, portals with their **connections**, beds, graves, tamed animals, ships (also from mods), bosses, traders, **dungeons** and **ore** – every kind can be switched on and off, with **search**. **Teleport** (set your logout point) and set **home** by clicking. Merge the map of another character. |
 | 📊 **Statistics** | All 205 player statistics by topic plus kills per creature. |
 | 🌍 **World** | Day & time of day, defeated bosses (incl. Deep North), milestones, active raid, **world modifiers** (presets, combat, death penalty, resources, raids, portals, toggles, fine tuning, world level), raw keys. |
 | 📦 **World objects** | Contents of every chest, barrel, treasure chest and ship cargo – search an item across all containers, take everything into your inventory. Rename / pair portals, name and level tamed animals, recover or remove tombstones, edit signs, see who owns which bed, clean up dropped items. |
@@ -70,8 +70,8 @@ Go to **[Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases
 
 | System | File | Size |
 |---|---|---|
-| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.4-Windows.zip` (contains one `.exe`) | ~54 MB |
-| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.4-Linux-x64.tar.gz` | ~41 MB |
+| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.5-Windows.zip` (contains one `.exe`) | ~54 MB |
+| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.5-Linux-x64.tar.gz` | ~41 MB |
 
 Nothing else needs to be installed – .NET is included in the single file.
 
@@ -96,9 +96,9 @@ as a **tool** on the Vortex dashboard to start it with one click and let Vortex 
 > report whether it works.
 
 1. Steam Deck: switch to **Desktop Mode** (Power button → *Switch to Desktop*).
-2. Download `ValheimSaveEditor-v1.4-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
+2. Download `ValheimSaveEditor-v1.5-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
    ```bash
-   tar -xzf ValheimSaveEditor-v1.4-Linux-x64.tar.gz
+   tar -xzf ValheimSaveEditor-v1.5-Linux-x64.tar.gz
    ./ValheimSaveEditor
    ```
 3. If it doesn't start by double-click: right-click the file → *Properties → Permissions →* tick *Is executable*
@@ -170,7 +170,18 @@ Owned items glow, missing ones are dimmed – one click toggles. *Collect all / 
 
 - **Mouse wheel** zooms, **right mouse button** pans.
 - Tools: **Pan · Reveal · Hide** (brush with adjustable size) · **Pin** · **Teleport** (you spawn there on your next login) · **Home**.
-- Toggle **bosses & traders** and **portals, beds, animals, ships**; *Add them as pins* writes them into your in-game map.
+- The map shows the world chosen at the top of the window. Worlds without a file on this PC (servers) can be picked in the side panel.
+- **Layers** – switch every kind of marker on and off; the editor remembers your choice:
+  - your pins by symbol (fire, house, hammer, dot, portal) and crossed-off pins
+  - your positions: home, logout position, last death
+  - portals, **portal links** (lines between connected portals), ships (also ships added by mods), beds, animals, tombstones
+  - bosses (incl. Deep North) and traders
+  - **dungeons of the whole map**: burial chambers, troll caves, sunken crypts, frost caves, infested mines, putrid holes, Hildir's quests …
+  - **resources**: Jotunn remains, tar pits, drake nests, flametal on the whole map; copper, tin, silver, scrap, obsidian and leviathans
+    only where somebody has already been – the game writes ore into the world file when an area is visited for the first time
+- **Search** for a pin, a portal name, a dungeon or an ore: the map shows only the hits, the list is sorted by distance.
+- Move the mouse over a spot to see *everything* there, also markers covered by others.
+- *Pins → Add bosses & traders* writes them into your in-game map.
 - **Merge map from another character** works like the cartography table.
 
 ### Statistics
@@ -264,11 +275,11 @@ Load the world once in the game – pins, positions and the fog brush work witho
 Requires the .NET 10 SDK.
 
 ```powershell
-.\publish.ps1 -Version 1.4                  # both editions
-.\publish.ps1 -Version 1.4 -Edition Linux   # only one
+.\publish.ps1 -Version 1.5                  # both editions
+.\publish.ps1 -Version 1.5 -Edition Linux   # only one
 ```
 
-Creates `release\v1.4\Windows\` (WPF single-file `.exe` + zip) and `release\v1.4\Linux\` (Avalonia single-file binary + `.tar.gz` + `.zip`).
+Creates `release\v1.5\Windows\` (WPF single-file `.exe` + zip) and `release\v1.5\Linux\` (Avalonia single-file binary + `.tar.gz` + `.zip`).
 `src/ValheimSaveEditor.Linux` shares the save code, game data and all pages with the Windows project.
 The embedded game database (item names in English/German, stacks, recipes, pieces, stations, world-modifier presets…) is generated from an
 installed Valheim with `tools\gen_gamedata.py`, `gen_extra.py`, `gen_custom.py`, `gen_zdo.py` (Python + UnityPy) and packed with `tools\pack.ps1`.
@@ -278,6 +289,21 @@ Russian game names come from the game's localisation via `tools\gen_ru.py` (→ 
 ---
 
 ## Changelog
+
+**1.5**
+- **Map stays smooth with hundreds of pins:** about 13 ms instead of 155–180 ms per picture while panning (test world with 422 pins, 2560 px wide window).
+- **Layers:** every pin symbol and every kind of object can be switched on and off separately; the choice is remembered.
+- **Portal links:** lines between connected portals; the info box shows the distance or *not connected*.
+- **Dungeons and resources** (off by default): burial chambers, crypts, caves, infested mines, Jotunn remains, tar pits … on the
+  whole map, also in worlds made with Riverheim. Ore deposits are shown where somebody has already been.
+- **Search** across pins, portals, ships, dungeons and ore, nearest hit first.
+- **Ships added by mods** are shown with their name (tested in game with The Greatest Ships 0.9.13).
+- Only one world picker: the map follows the world chosen at the top. Server worlds stay available in the side panel.
+- The info box lists every marker under the mouse, so a portal below a pin can be read again.
+- Missing Deep North boss *Kall Fimbulbringer* added; pin symbols match the game; zoom and position are kept when the page reloads.
+- Fix: pages no longer flash after a click when scrolled down; lists in side panels keep their position.
+- Fix: the map did not use the full height after leaving the maximized window.
+- Map ideas by megapatato on Nexus Mods – thanks!
 
 **1.4**
 - **Worlds made with a world generator mod** (Riverheim / Worldhalla) are read correctly: world name, real map with terrain,
@@ -360,7 +386,7 @@ Russian game names come from the game's localisation via `tools\gen_ru.py` (→ 
 
 <div align="center">
 
-**Release 1.4** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
+**Release 1.5** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
 No game files are included – icons are read from your own installation at runtime.
 
 </div>

@@ -255,12 +255,8 @@
                                     <Setter TargetName="track" Property="Background" Value="{StaticResource AccentGrad}"/>
                                     <Setter TargetName="track" Property="BorderThickness" Value="0"/>
                                     <Setter TargetName="knob" Property="Fill" Value="#1A0E05"/>
-                                    <Trigger.EnterActions>
-                                        <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="tt" Storyboard.TargetProperty="X" To="20" Duration="0:0:0.15"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard>
-                                    </Trigger.EnterActions>
-                                    <Trigger.ExitActions>
-                                        <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="tt" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.15"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard>
-                                    </Trigger.ExitActions>
+                                    <!-- no animation: pages are rebuilt after a click, every switch would slide again -->
+                                    <Setter TargetName="knob" Property="RenderTransform"><Setter.Value><TranslateTransform X="20"/></Setter.Value></Setter>
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="knob" Property="Width" Value="16"/>
