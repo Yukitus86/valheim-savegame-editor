@@ -13,6 +13,48 @@ using VSE.Core;
 
 namespace VSE.UI;
 
+/// <summary>Content left, editor right. When the window is too narrow the editor moves below the content instead of squeezing it.</summary>
+public sealed class SplitPanel : Panel
+{
+    private const double Gap = 16, MinLeft = 190;
+    private bool _stacked;
+    protected override Size MeasureOverride(Size available)
+    {
+        Control left = Children[0], right = Children[1];
+        right.Measure(available);
+        double rest = available.Width - right.DesiredSize.Width - Gap;
+        left.Measure(available);
+        _stacked = rest < MinLeft && left.DesiredSize.Width > rest;
+        if (!_stacked) left.Measure(new Size(Math.Max(0, rest), available.Height));
+        Size l = left.DesiredSize, r = right.DesiredSize;
+        return _stacked ? new Size(Math.Max(l.Width, r.Width), l.Height + 8 + r.Height) : new Size(l.Width + Gap + r.Width, Math.Max(l.Height, r.Height));
+    }
+    protected override Size ArrangeOverride(Size final)
+    {
+        Control left = Children[0], right = Children[1];
+        double rw = Math.Min(right.DesiredSize.Width, final.Width), lh = left.DesiredSize.Height;
+        if (_stacked) { left.Arrange(new Rect(0, 0, final.Width, lh)); right.Arrange(new Rect(0, lh + 8, rw, right.DesiredSize.Height)); }
+        else { left.Arrange(new Rect(0, 0, Math.Max(0, final.Width - rw - Gap), final.Height)); double rh = Math.Min(right.DesiredSize.Height, final.Height); right.Arrange(new Rect(final.Width - rw, (final.Height - rh) / 2, rw, rh)); }
+        return final;
+    }
+}
+
+/// <summary>Horizontal row that hands the remaining width to its children, so long texts wrap or get an ellipsis instead of being cut off.</summary>
+public sealed class RowPanel : StackPanel
+{
+    public RowPanel() { Orientation = Orientation.Horizontal; }
+    protected override Size MeasureOverride(Size available)
+    {
+        double used = 0, height = 0;
+        foreach (Control c in Children)
+        {
+            c.Measure(new Size(Math.Max(0, available.Width - used), available.Height));
+            used += c.DesiredSize.Width; height = Math.Max(height, c.DesiredSize.Height);
+        }
+        return new Size(used, height);
+    }
+}
+
 /// <summary>
 /// Avalonia twin of the WPF UI factory: same API, so the page code is shared 1:1 between the Windows and the Linux build.
 /// </summary>
@@ -206,10 +248,18 @@ public static class Ui
         return s;
     }
 
+    /// <summary>Like Row, but continues in the next line when there is not enough width.</summary>
+    public static WrapPanel WrapRow(params Control[] kids)
+    {
+        var w = new WrapPanel();
+        foreach (var k in kids) if (k != null) w.Children.Add(k);
+        return w;
+    }
+
     public static StackPanel Row(params Control[] kids)
     {
-        var s = Stack(Orientation.Horizontal, kids);
-        s.VerticalAlignment = VerticalAlignment.Center;
+        var s = new RowPanel { VerticalAlignment = VerticalAlignment.Center };
+        foreach (var k in kids) if (k != null) s.Children.Add(k);
         return s;
     }
 
@@ -390,13 +440,13 @@ public static class Ui
         return s;
     }
 
-    public static Grid SettingRow(string label, Control editor, string hint = null, string glyph = null)
+    public static Control SettingRow(string label, Control editor, string hint = null, string glyph = null)
     {
         var left = Row();
         if (glyph != null) left.Children.Add(Icon(glyph, 15, R("TextDim")).M(0, 0, 12, 0));
         left.Children.Add(Stack(Text(label, 13.5), hint != null ? Mute(hint, 11.5, true) : null));
-        var g = Split(left, editor, 16);
-        g.Margin = new Thickness(0, 7, 0, 7);
+        var g = new SplitPanel { Margin = new Thickness(0, 7, 0, 7) };
+        g.Children.Add(left); g.Children.Add(editor);
         return g;
     }
 
@@ -418,15 +468,16 @@ public static class Ui
         for (int i = 0; i < max; i++)
         {
             int target = i + 1;
-            var p = new Border { Width = w, Height = 8, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 3, 0) };
-            p.PointerEntered += (_, _) => Paint(target, true);
-            p.PointerReleased += (_, e) =>
+            var p = new Border { Width = w, Height = 8, CornerRadius = new CornerRadius(4) };
+            var area = new Border { Child = p, Background = Brushes.Transparent, Padding = new Thickness(0, 8, 3, 8) }; // the thin pill alone is hard to hit
+            area.PointerEntered += (_, _) => Paint(target, true);
+            area.PointerReleased += (_, e) =>
             {
                 int nv = (target == cur && target == 1) ? 0 : target;
                 cur = nv; set(nv); Paint(cur, false); e.Handled = true;
             };
             pills.Add(p);
-            panel.Children.Add(p);
+            panel.Children.Add(area);
         }
         panel.PointerExited += (_, _) => Paint(cur, false);
         Paint(cur, false);

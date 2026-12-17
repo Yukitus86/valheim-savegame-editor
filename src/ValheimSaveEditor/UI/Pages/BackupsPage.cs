@@ -32,9 +32,9 @@ public sealed class BackupsPage : PageBase
                     {
                         try
                         {
-                            if (!e.IsWorld && e.Original != null && File.Exists(e.Original)) Backups.BackupCharacter(e.Original);
                             Backups.Restore(e);
-                            s.Toast(Loc.T("Wiederhergestellt – bitte neu laden (F5)", "Restored – please reload (F5)"));
+                            s.RestoredSink?.Invoke(e.Original);
+                            s.Toast(Loc.T("Wiederhergestellt: ", "Restored: ") + e.Label);
                         }
                         catch (Exception ex) { s.Toast(ex.Message, true); }
                     }), "@backup").M(0, 0, 6, 0),

@@ -53,13 +53,17 @@ public sealed class WorldPage : PageBase
         var copy = Ui.Ghost("", () => { Ui.CopyText(w.SeedName); s.Toast(Loc.T("Seed kopiert", "Seed copied")); }, "", Loc.T("Kopieren", "Copy"));
         var head = Ui.Split(Ui.Stack(Ui.Mute(Loc.T("WELT", "WORLD"), 11), Ui.Display(w.DisplayName, 34, Ui.R("Accent")).M(0, 2, 0, 4),
                 Ui.Row(Ui.Mute("SEED  ", 11), seed, copy, Ui.Mute("     UID " + w.Uid, 11)),
-                Ui.Row(Ui.Chip(w.Cloud ? "Steam Cloud" : Loc.T("Lokal", "Local"), w.Cloud ? Ui.InfoC : Ui.LeafC, "@globe").M(0, 0, 8, 0),
-                       Ui.Chip(w.Chunked ? Loc.T("Neues Format (1.0)", "New format (1.0)") : Loc.T("Altes Format", "Old format"), Ui.PurpleC, "@layers").M(0, 0, 8, 0),
+                Ui.WrapRow(Ui.Chip(w.Cloud ? "Steam Cloud" : Loc.T("Lokal", "Local"), w.Cloud ? Ui.InfoC : Ui.LeafC, "@globe").M(0, 0, 8, 6),
+                       Ui.Chip(w.Chunked ? Loc.T("Neues Format (1.0)", "New format (1.0)") : Loc.T("Altes Format", "Old format"), Ui.PurpleC, "@layers").M(0, 0, 8, 6),
+                       w.Generator != null ? Ui.Chip(Loc.T("Weltgenerator: ", "World generator: ") + w.GeneratorName, Ui.NeonC, "@wand").M(0, 0, 8, 6) : null,
                        Ui.Chip(Loc.T("Gespeichert ", "Saved ") + w.LastWrite.ToString("g", Loc.Cur), Ui.AccentC, "@clock")).M(0, 10, 0, 0)),
             Ui.Stack(Ui.Mute(Loc.T("TAG", "DAY"), 11).HA(HorizontalAlignment.Right), Ui.Display(Loc.N(w.Day + 1), 44, Ui.B(Ui.GoldC)).HA(HorizontalAlignment.Right)));
         root.Children.Add(Ui.Card(head, new Thickness(26, 22, 26, 22), Ui.AccentC));
         if (w.OldDb)
             root.Children.Add(Ui.Card(Ui.Row(Ui.Icon("@info", 16, Ui.R("Info")).M(0, 0, 10, 0), Ui.Dim(Loc.T("Altes Weltformat: Uhrzeit und Modifikatoren sind bearbeitbar, Bosse und Überfälle erst nach einmaligem Laden in Valheim 1.0.", "Old world format: time and modifiers are editable; bosses and raids only after loading the world once in Valheim 1.0."), 12.5, true))).M(0, 10, 0, 0));
+
+        if (w.DbError != null)
+            root.Children.Add(Ui.Card(Ui.Row(Ui.Icon("@info", 16, Ui.R("Info")).M(0, 0, 10, 0), Ui.Dim(Loc.T("Die Weltdaten (.db2) konnten nicht gelesen werden und bleiben unverändert: ", "The world data (.db2) could not be read and is left unchanged: ") + w.DbError, 12.5, true))).M(0, 10, 0, 0));
 
         // ---------- time ----------
         root.Children.Add(Ui.Section(Loc.T("Zeit", "Time"), Loc.T("Ein Valheim-Tag dauert ", "A Valheim day lasts ") + (w.DayLength / 60) + Loc.T(" Minuten Echtzeit.", " real-time minutes.")));
@@ -94,7 +98,7 @@ public sealed class WorldPage : PageBase
                 bool on = w.HasKey(b.Key);
                 var gi = b.Trophy != null ? GameDb.ItemByPrefab(b.Trophy) : null;
                 var icon = gi != null ? Widgets.ItemIcon(gi, 66) : Widgets.SpriteIcon(b.Sprite, 66, "@crown", Ui.R("Accent"));
-                var label = Ui.Text(GameDb.Text(b.Enemy), 13, on ? Ui.R("Text") : Ui.R("TextMute"), FontWeights.SemiBold).HA(HorizontalAlignment.Center);
+                var label = Ui.Text(GameDb.Text(b.Enemy), 13, on ? Ui.R("Text") : Ui.R("TextMute"), FontWeights.SemiBold, true).HA(HorizontalAlignment.Center); label.TextAlignment = TextAlignment.Center;
                 var state = Ui.Text(on ? Loc.T("✓ BESIEGT", "✓ DEFEATED") : Loc.T("OFFEN", "OPEN"), 10.5, on ? Ui.B(Ui.LeafC) : Ui.R("TextMute"), FontWeights.SemiBold).HA(HorizontalAlignment.Center);
                 var tile = new Border
                 {
@@ -113,7 +117,7 @@ public sealed class WorldPage : PageBase
             foreach (var m in Milestones)
             {
                 bool on = w.HasKey(m.Key);
-                var cb = Ui.Toggle(Loc.T(m.De, m.En), on, v => { w.SetKey(m.Key, v); s.WorldChanged(); });
+                var cb = Ui.Toggle(Loc.T(m.De, m.En), on, v => { w.SetKey(m.Key, v); s.WorldChanged(); Ui.Post(s.Refresh); });
                 ms.Children.Add(cb.M(0, 0, 26, 10));
             }
             root.Children.Add(Ui.Card(Ui.Stack(Ui.Text(Loc.T("WEITERE MEILENSTEINE", "OTHER MILESTONES"), 11, Ui.R("TextMute"), FontWeights.SemiBold).M(0, 0, 0, 10), ms)));
@@ -174,7 +178,7 @@ public sealed class WorldPage : PageBase
             {
                 foreach (var k in all) w.SetMod(k, null);
                 foreach (var k in st.Keys) { var parts = k.Split(' ', 2); w.SetMod(parts[0], parts.Length > 1 ? parts[1] : ""); }
-                s.WorldChanged();
+                s.WorldChanged(); Ui.Post(s.Refresh);
             });
             modStack.Children.Add(Ui.SettingRow(ModName(sl.Modifier), seg, Fix(GameDb.Text(sl.Name)), ModGlyph(sl.Modifier)));
         }
@@ -185,7 +189,7 @@ public sealed class WorldPage : PageBase
             var label = Fix(GameDb.Text("$menu_" + t.Key));
             if (t.Key == "playerevents") label = Fix(GameDb.Text("$menu_playerbasedevents"));
             if (t.Key == "fire") label = Fix(GameDb.Text("$menu_firehazards"));
-            var cb = Ui.Toggle(label, w.ModValue(t.Key) != null, v => { w.SetMod(t.Key, v ? "" : null); s.WorldChanged(); });
+            var cb = Ui.Toggle(label, w.ModValue(t.Key) != null, v => { w.SetMod(t.Key, v ? "" : null); s.WorldChanged(); Ui.Post(s.Refresh); }); // also updates the raw key list below
             cb.Tip(Fix(GameDb.Text(t.Tip)));
             toggles.Children.Add(cb.M(0, 0, 28, 12));
         }
@@ -204,7 +208,7 @@ public sealed class WorldPage : PageBase
             var slider = new Slider { Minimum = r.Min, Maximum = r.Max, Value = Math.Clamp(v, r.Min, r.Max), TickFrequency = 5, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center };
             slider.ValueChanged += (_, e) => { w.SetMod(key, e.NewValue.ToString("0", CultureInfo.InvariantCulture)); lbl.Text = e.NewValue.ToString("0") + " %"; lbl.Foreground = Ui.R("Accent"); s.WorldChanged(); };
             var def = Ui.Ghost(Loc.T("Std.", "Def."), () => { w.SetMod(key, null); s.WorldChanged(); s.Refresh(); });
-            rates.Add(Ui.Card(Ui.Stack(Ui.Split(Ui.Text(Loc.T(r.De, r.En), 13), Ui.Row(lbl, def.M(6, 0, 0, 0))), slider.M(0, 6, 0, 0)), new Thickness(14, 10, 14, 10)));
+            rates.Add(Ui.Card(Ui.Stack(Ui.Split(Ui.Text(Loc.T(r.De, r.En), 13, null, null, true), Ui.Row(lbl, def.M(6, 0, 0, 0))), slider.M(0, 6, 0, 0)), new Thickness(14, 10, 14, 10)));
         }
         {
             var cur = w.ModValue("worldlevel");
@@ -228,7 +232,7 @@ public sealed class WorldPage : PageBase
         return parts.Length == 1 || string.Equals(v, parts[1], StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string Fix(string s) => string.IsNullOrEmpty(s) ? s : s.Replace("<color=orange>", "").Replace("</color>", "").Replace("\\n", " ");
+    private static string Fix(string s) => string.IsNullOrEmpty(s) ? s : s.Replace("<color=orange>", "").Replace("</color>", "").Replace("\\n", " ").Trim();
 
     private static string Clock(double frac)
     {
@@ -249,10 +253,10 @@ public sealed class WorldPage : PageBase
             wrap.Children.Add(new Border { Child = Ui.Row(t, x.M(4, 0, 0, 0)), Padding = new Thickness(10, 2, 4, 2), Margin = new Thickness(0, 0, 6, 6), CornerRadius = new CornerRadius(12),
                 Background = Ui.B(Ui.Hex("#111A27")), BorderBrush = Ui.B(Ui.Hex("#22324A")), BorderThickness = new Thickness(1) });
         }
-        var add = new TextBox { Width = 200 };
+        var add = new TextBox { MinWidth = 80 };
         void Add() { var v = (add.Text ?? "").Trim().ToLowerInvariant(); if (v.Length > 0 && !list.Contains(v)) { list.Add(v); s.WorldChanged(); s.Refresh(); } }
         Ui.OnEnter(add, Add);
         return Ui.Card(Ui.Stack(Ui.Text(title.ToUpper(Loc.Cur), 11, Ui.R("TextMute"), FontWeights.SemiBold).M(0, 0, 0, 10), wrap,
-            Ui.Row(add.M(0, 0, 8, 0), Ui.Btn(Loc.T("Hinzufügen", "Add"), Add, "")).M(0, 6, 0, 0)));
+            Ui.Columns((add.M(0, 0, 8, 0), 1), (Ui.Btn(Loc.T("Hinzufügen", "Add"), Add, "@plus"), 0)).M(0, 6, 0, 0)));
     }
 }

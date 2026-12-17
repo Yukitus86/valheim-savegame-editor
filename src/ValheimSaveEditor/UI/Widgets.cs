@@ -27,7 +27,7 @@ public static class Widgets
     /// <summary>Inventory slot: icon, stack, quality, durability bar, equipped glow.</summary>
     public static Border Slot(Item it, double size, bool selected, bool hover = false)
     {
-        var g = new Grid { Width = size, Height = size };
+        var g = new Grid { Width = size - 2, Height = size - 2 }; // inside the 1 px border
         if (it != null)
         {
             var gi = it.Info;
@@ -107,12 +107,18 @@ public static class Widgets
         if (gi.MaxStack > 1) lines.Add(Loc.T("Max. Stapel: ", "Max stack: ") + gi.MaxStack);
         if (gi.MaxQuality > 1) lines.Add(Loc.T("Max. Qualität: ", "Max quality: ") + gi.MaxQuality);
         if (gi.IsFood) lines.Add($"❤ {gi.FoodHealth:0}  ⚡ {gi.FoodStamina:0}" + (gi.FoodEitr > 0 ? $"  ✦ {gi.FoodEitr:0}" : "") + $"  ·  {Loc.Duration(gi.FoodBurnTime)}");
-        if (gi.Armor > 0) lines.Add(Loc.T("Rüstung: ", "Armor: ") + gi.Armor);
-        if (gi.Damage != null && gi.Damage.Count > 0) lines.Add(Loc.T("Schaden: ", "Damage: ") + string.Join(", ", gi.Damage.Where(d => d.Key is not ("chop" or "pickaxe")).Select(d => $"{d.Key} {d.Value:0}")));
+        if (gi.Armor > 0 && gi.Category == ItemCat.Armor) lines.Add(Loc.T("Rüstung: ", "Armor: ") + gi.Armor);
+        if (gi.Damage != null && gi.Damage.Count > 0) lines.Add(Loc.T("Schaden: ", "Damage: ") + string.Join(", ", gi.Damage.Where(d => d.Key is not ("chop" or "pickaxe")).Select(d => $"{DamageName(d.Key)} {d.Value:0}")));
         lines.Add(Loc.T("Gewicht: ", "Weight: ") + gi.Weight.ToString("0.#", Loc.Cur) + (gi.Teleportable == 0 ? Loc.T("  ·  nicht teleportierbar", "  ·  not teleportable") : ""));
         if (!string.IsNullOrWhiteSpace(gi.Desc)) lines.Add("\n" + gi.Desc);
         return string.Join("\n", lines);
     }
+
+    private static string DamageName(string key) => key switch
+    {
+        "damage" => Loc.T("Allgemein", "Generic"), "slash" => Loc.T("Hieb", "Slash"), "blunt" => Loc.T("Wucht", "Blunt"), "pierce" => Loc.T("Stich", "Pierce"), "fire" => Loc.T("Feuer", "Fire"), "frost" => Loc.T("Frost", "Frost"),
+        "lightning" => Loc.T("Blitz", "Lightning"), "poison" => Loc.T("Gift", "Poison"), "spirit" => Loc.T("Geist", "Spirit"), "nonPlayer" => Loc.T("Kreaturen", "Creatures"), _ => key,
+    };
 
     /// <summary>Searchable, filterable item grid. Click picks the item (Shift = full stack).</summary>
     public static FrameworkElement ItemBrowser(Action<GameItem, bool> pick, Func<GameItem, bool> filter = null, double tile = 52, double height = 520, Func<GameItem, bool> highlight = null)
@@ -200,7 +206,7 @@ public static class Widgets
     public static Border StatTile(string glyph, string label, string value, Color c, string sub = null)
     {
         var s = Ui.Stack(
-            Ui.Row(Ui.IconTile(glyph, c, 34, 14).M(0, 0, 10, 0), Ui.Mute(label.ToUpper(Loc.Cur), 10.5)),
+            Ui.Row(Ui.IconTile(glyph, c, 34, 14).M(0, 0, 10, 0), Ui.Mute(label.ToUpper(Loc.Cur), 10.5, true)),
             Ui.Display(value, 24, Ui.B(c)).M(0, 8, 0, 0),
             sub != null ? Ui.Mute(sub, 11, true).M(0, 2, 0, 0) : null);
         return Ui.Card(s, new Thickness(16, 14, 16, 14));

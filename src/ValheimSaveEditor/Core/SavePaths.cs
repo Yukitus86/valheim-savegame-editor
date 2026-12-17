@@ -19,21 +19,15 @@ public static class SavePaths
     private static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
     /// <summary>Valheim's save root. Windows: AppData\LocalLow. Linux: the native build's ~/.config/unity3d, or the Proton prefix.</summary>
-    public static string LocalRoot
+    public static string LocalRoot => LocalRoots().FirstOrDefault(Directory.Exists) ?? LocalRoots().First();
+
+    /// <summary>All places the game may use on this PC, best first (Linux: native build and Proton).</summary>
+    private static IEnumerable<string> LocalRoots()
     {
-        get
-        {
-            if (OperatingSystem.IsWindows()) return Path.Combine(Home, "AppData", "LocalLow", "IronGate", "Valheim");
-            var native = Path.Combine(Home, ".config", "unity3d", "IronGate", "Valheim");
-            if (Directory.Exists(native)) return native;
-            var steam = SteamRoot;
-            if (steam != null)
-            {
-                var proton = Path.Combine(steam, "steamapps", "compatdata", "892970", "pfx", "drive_c", "users", "steamuser", "AppData", "LocalLow", "IronGate", "Valheim");
-                if (Directory.Exists(proton)) return proton;
-            }
-            return native;
-        }
+        if (OperatingSystem.IsWindows()) { yield return Path.Combine(Home, "AppData", "LocalLow", "IronGate", "Valheim"); yield break; }
+        yield return Path.Combine(Home, ".config", "unity3d", "IronGate", "Valheim");
+        var steam = SteamRoot;
+        if (steam != null) yield return Path.Combine(steam, "steamapps", "compatdata", "892970", "pfx", "drive_c", "users", "steamuser", "AppData", "LocalLow", "IronGate", "Valheim");
     }
 
     public static string SteamRoot
@@ -105,6 +99,7 @@ public static class SavePaths
             if (!Directory.Exists(dir)) return;
             foreach (var d in Directory.GetDirectories(dir))
             {
+                if (IsBackupName(d)) continue; // the game's own backups have the same world id
                 var fwl = Directory.GetFiles(d, "_main.*.fwl2");
                 if (fwl.Length == 0) continue;
                 var newest = fwl.Select(f => new FileInfo(f)).OrderByDescending(f => f.LastWriteTime).First();
@@ -125,11 +120,18 @@ public static class SavePaths
 
     public static WorldSave LoadWorld(SaveEntry e) => Directory.Exists(e.Path) ? WorldSave.LoadFolder(e.Path, e.Cloud) : WorldSave.LoadOld(e.Path, e.Cloud);
 
-    /// <summary>The minimap cache the game keeps per world (biome colours + heights) — used to draw the real map.</summary>
-    public static string MinimapCacheDir(string worldName)
+    /// <summary>
+    /// The minimap cache the game keeps per world (biome colours + heights) — used to draw the real map. The game always writes it to
+    /// worlds_local\&lt;save name&gt;, also for worlds in the Steam Cloud.
+    /// </summary>
+    public static string MinimapCacheDir(WorldSave w)
     {
-        var d = Path.Combine(LocalRoot, "worlds_local", worldName);
-        return File.Exists(Path.Combine(d, "cacheMinimapBiome")) ? d : null;
+        var id = w.Id.TrimEnd('\\', '/');
+        var dirs = new List<string>();
+        if (w.Chunked) dirs.Add(id);
+        foreach (var name in new[] { w.Chunked ? Path.GetFileName(id) : Path.GetFileNameWithoutExtension(id), w.Name }.Where(n => !string.IsNullOrWhiteSpace(n)).Distinct())
+            dirs.AddRange(LocalRoots().Select(r => Path.Combine(r, "worlds_local", name)));
+        return dirs.FirstOrDefault(d => File.Exists(Path.Combine(d, "cacheMinimapBiome")) && MapRenderer.SeedOf(d) == w.Seed);
     }
 
     public static bool GameRunning()
@@ -139,6 +141,9 @@ public static class SavePaths
 
     public static string EditorDataDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ValheimSaveEditor");
     public static string BackupDir => Path.Combine(EditorDataDir, "Backups");
+
+    /// <summary>Error text for display: removes user folder and Steam account from paths inside it.</summary>
+    public static string Scrub(string text) => Regex.Replace(Regex.Replace(text ?? "", @"[A-Za-z]:[\\/]Users[\\/][^\\/']+|/home/[^/']+", OperatingSystem.IsWindows() ? "%USERPROFILE%" : "~", RegexOptions.IgnoreCase), @"(userdata[\\/])\d+", "$1•••");
 
     /// <summary>Path for display only: hides the Windows user name and the Steam account number.</summary>
     public static string Display(string path)
@@ -201,16 +206,39 @@ public static class Backups
         return res.OrderByDescending(e => e.Time).ToList();
     }
 
-    /// <summary>Copies the backup's files back to where they came from.</summary>
+    /// <summary>Files that make up a world save; everything else in its folder (e.g. the minimap cache) is not touched by a restore.</summary>
+    private static bool IsWorldFile(string f) => Path.GetExtension(f).ToLowerInvariant() is ".fwl2" or ".db2" or ".chunks" or ".ok" or ".chunk";
+
+    /// <summary>Safety copy of what a restore is about to overwrite.</summary>
+    private static void BackupCurrent(Entry e)
+    {
+        if (!e.IsWorld) { if (File.Exists(e.Original)) BackupCharacter(e.Original); return; }
+        var files = Directory.Exists(e.Original) ? Directory.GetFiles(e.Original)
+            : File.Exists(e.Original) ? new[] { e.Original, Path.ChangeExtension(e.Original, ".db") }.Where(File.Exists).ToArray() : Array.Empty<string>();
+        if (files.Length == 0) return;
+        var dir = Path.Combine(SavePaths.BackupDir, "worlds", DateTime.Now.ToString("yyyyMMdd-HHmmss") + "_" + Safe(Path.GetFileNameWithoutExtension(e.Original.TrimEnd('\\', '/'))));
+        Directory.CreateDirectory(dir);
+        foreach (var f in files) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)), true);
+        File.WriteAllText(Path.Combine(dir, "origin.txt"), e.Original);
+    }
+
+    /// <summary>Copies the backup's files back to where they came from (after a safety copy of the current state).</summary>
     public static void Restore(Entry e)
     {
         if (string.IsNullOrEmpty(e.Original)) throw new InvalidOperationException("Unknown original location");
+        BackupCurrent(e);
         var files = Directory.GetFiles(e.Path).Where(f => !f.EndsWith("origin.txt")).ToList();
         if (e.IsWorld)
         {
             var target = Directory.Exists(e.Original) || !e.Original.EndsWith(".fwl", StringComparison.OrdinalIgnoreCase) ? e.Original : Path.GetDirectoryName(e.Original);
             Directory.CreateDirectory(target);
             foreach (var f in files) File.Copy(f, Path.Combine(target, Path.GetFileName(f)), true);
+            // the game loads the highest save number: files written after the backup must go, or the restored world would be ignored
+            if (Directory.Exists(e.Original))
+            {
+                var keep = files.Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var f in Directory.GetFiles(target)) if (IsWorldFile(f) && !keep.Contains(Path.GetFileName(f))) File.Delete(f);
+            }
         }
         else
         {

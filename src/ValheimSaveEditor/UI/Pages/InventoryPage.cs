@@ -21,7 +21,7 @@ public sealed class InventoryPage : PageBase
         int rows = Math.Max(p.InventoryRows, (p.Inventory.Count == 0 ? 0 : p.Inventory.Max(i => i.Y) + 1));
         var gridHost = new ContentControl();
         var editorHost = new ContentControl();
-        var summary = new ContentControl();
+        var summary = new ContentControl { HorizontalAlignment = HorizontalAlignment.Right };
         const double slot = 62;
 
         void Rebuild()
@@ -64,10 +64,14 @@ public sealed class InventoryPage : PageBase
             gridHost.Content = grid;
             editorHost.Content = Editor(s, p, rows, Rebuild);
             float weight = p.Inventory.Sum(i => (i.Info?.Weight ?? 0) * i.Stack);
-            summary.Content = Ui.Row(
-                Ui.Chip($"{p.Inventory.Count} / {rows * 8} " + Loc.T("Plätze", "slots"), Ui.InfoC, "@grid").M(0, 0, 8, 0),
-                Ui.Chip(Loc.T("Gewicht ", "Weight ") + weight.ToString("0.#", Loc.Cur) + " / 300", weight > 300 ? Ui.DangerC : Ui.LeafC, "@backpack").M(0, 0, 8, 0),
-                Ui.Chip(p.Inventory.Count(i => i.Equipped) + Loc.T(" ausgerüstet", " equipped"), Ui.NeonC, "@shield"));
+            var chips = new WrapPanel();
+            foreach (var chip in new FrameworkElement[]
+            {
+                Ui.Chip($"{p.Inventory.Count} / {Math.Max(p.InventoryRows, 1) * 8} " + Loc.T("Plätze", "slots"), Ui.InfoC, "@grid"),
+                Ui.Chip(Loc.T("Gewicht ", "Weight ") + weight.ToString("0.#", Loc.Cur) + " / 300", weight > 300 ? Ui.DangerC : Ui.LeafC, "@backpack"),
+                Ui.Chip(p.Inventory.Count(i => i.Equipped) + Loc.T(" ausgerüstet", " equipped"), Ui.NeonC, "@shield"),
+            }) chips.Children.Add(chip.M(0, 0, 8, 4));
+            summary.Content = chips;
         }
 
         void Bulk(string msg, Action a) { a(); s.Changed(); s.Toast(msg); Rebuild(); }
@@ -119,7 +123,8 @@ public sealed class InventoryPage : PageBase
 
         Rebuild();
         var left = Ui.Stack(
-            Ui.Card(Ui.Stack(Ui.Split(Ui.Display(Loc.T("RUCKSACK", "BACKPACK"), 15), summary), new Border { Height = 12 }, gridHost,
+            Ui.Card(Ui.Stack(Ui.Columns((Ui.Display(Loc.T("RUCKSACK", "BACKPACK"), 15).M(0, 0, 12, 0), 0), (summary, 1)), new Border { Height = 12 },
+                new Viewbox { Child = gridHost, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left },
                 Ui.Mute(Loc.T("Obere Reihe = Schnellleiste (1–8). Gedimmte Reihen liegen außerhalb der eingestellten Inventargröße.", "Top row = hotbar (1–8). Dimmed rows are outside the configured inventory size."), 11, true).M(2, 10, 0, 0)), new Thickness(18)),
             tools.M(0, 12, 0, 0),
             editorHost.M(0, 4, 0, 0));
@@ -195,21 +200,21 @@ public sealed class InventoryPage : PageBase
                 Ui.Ghost("", () => { it.Custom.RemoveAll(x => x.Key == key); Ch(); }, "@x", Loc.T("Eintrag löschen", "Delete entry"))), 8));
         }
         if (it.Custom.Count > 0) fields.Children.Add(Ui.Stack(Ui.Mute(Loc.T("EIGENE DATEN", "CUSTOM DATA"), 10.5).M(0, 8, 0, 0), cust));
-        var actions = Ui.Row(
+        var actions = Ui.WrapRow(
             Ui.Btn(Loc.T("Ersetzen…", "Replace…"), () => Dialog.PickItem(Loc.T("Ersetzen durch", "Replace with"), null, r =>
             {
                 it.Hash = r.Item.Hash; it.Quality = 1; it.Variant = 0;
                 it.Stack = Math.Clamp(r.Max ? r.Item.MaxStack : it.Stack, 1, Math.Max(1, r.Item.MaxStack));
                 it.Durability = r.Item.DurabilityAt(1);
                 Ch();
-            }), "@backup").M(0, 0, 8, 0),
+            }), "@backup").M(0, 0, 8, 6),
             Ui.Btn(Loc.T("Duplizieren", "Duplicate"), () =>
             {
                 var free = Actions.FreeSlot(p, rows);
                 if (free == null) { s.Toast(Loc.T("Kein freier Platz", "No free slot"), true); return; }
                 var c = it.Clone(); c.X = free.Value.x; c.Y = free.Value.y; c.Equipped = false; p.Inventory.Add(c);
                 _sel = free.Value; Ch();
-            }, "").M(0, 0, 8, 0),
+            }, "").M(0, 0, 8, 6),
             Ui.Btn(Loc.T("Entfernen", "Remove"), () => { p.Inventory.Remove(it); Ch(); }, ""));
         return Ui.Card(Ui.Stack(head, fields, actions.M(0, 14, 0, 0)), new Thickness(20), Ui.AccentC);
     }

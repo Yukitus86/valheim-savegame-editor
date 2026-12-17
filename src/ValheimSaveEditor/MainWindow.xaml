@@ -1,7 +1,7 @@
 <Window x:Class="VSE.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Valheim – Savegame Editor v1.3.1"
+        Title="Valheim – Savegame Editor v1.4"
         Width="1440" Height="920" MinWidth="1060" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource Bg}"
@@ -54,7 +54,12 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel x:Name="Pickers" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,12,0" WindowChrome.IsHitTestVisibleInChrome="True" HorizontalAlignment="Left"/>
+                <Grid x:Name="Pickers" VerticalAlignment="Center" Margin="6,0,12,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="245"/>
+                        <ColumnDefinition Width="*" MaxWidth="245"/>
+                    </Grid.ColumnDefinitions>
+                </Grid>
                 <StackPanel x:Name="TitleActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0"
                             WindowChrome.IsHitTestVisibleInChrome="True"/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">

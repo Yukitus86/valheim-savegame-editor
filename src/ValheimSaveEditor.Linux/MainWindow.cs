@@ -4,6 +4,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using VSE.Core;
 using VSE.UI.Pages;
 
@@ -27,7 +28,7 @@ public sealed class MainWindow : Window, Ui.IHost
 
     // chrome parts
     private readonly StackPanel _nav = new() { Margin = new Thickness(0, 12, 0, 12) };
-    private readonly StackPanel _pickers = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 12, 0) };
+    private readonly Grid _pickers = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 12, 0), ColumnDefinitions = { new ColumnDefinition(1, GridUnitType.Star) { MaxWidth = 245 }, new ColumnDefinition(1, GridUnitType.Star) { MaxWidth = 245 } } };
     private readonly StackPanel _titleActions = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
     private readonly TextBlock _subTitle = new() { FontSize = 9.5, Foreground = Ui.R("Neon"), FontFamily = Ui.Mono };
     private readonly TextBlock _pathText = new() { FontSize = 11.5, Foreground = Ui.R("TextMute"), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 620, Margin = new Thickness(18, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.Hand) };
@@ -53,6 +54,13 @@ public sealed class MainWindow : Window, Ui.IHost
         _current = _pages[0];
         _s.ToastSink = Toast;
         _s.RefreshSink = () => ShowPage(_current, false);
+        _s.RestoredSink = path =>
+        {
+            ScanSaves();
+            if (_s.CharEntry?.Path == path) LoadCharacter(_chars.FirstOrDefault(c => c.Path == path) ?? _s.CharEntry, true);
+            if (_s.WorldEntry?.Path == path) LoadWorld(_worlds.FirstOrDefault(c => c.Path == path) ?? _s.WorldEntry, true);
+            BuildChrome(); ShowPage(_current, false);
+        };
         _s.NavigateSink = t => { var p = _pages.FirstOrDefault(x => x.GetType() == t); if (p != null) ShowPage(p, true); };
         _s.SelectWorldSink = e => LoadWorld(e, false);
         _s.DirtyChanged += () => Dispatcher.UIThread.Post(() => { UpdateStatus(); BuildFooter(); });
@@ -224,14 +232,18 @@ public sealed class MainWindow : Window, Ui.IHost
         _pickers.Children.Clear();
         _pickers.Children.Add(Picker("@user", Loc.T("Charakter", "Character"), _chars, _s.CharEntry, async e => { if (await ConfirmDiscard(true)) LoadCharacter(e, false); else BuildPickers(); }));
         _pickers.Children.Add(Picker("@globe", Loc.T("Welt", "World"), _worlds, _s.WorldEntry, async e => { if (await ConfirmDiscard(false)) LoadWorld(e, false); else BuildPickers(); }).M(10, 0, 0, 0));
+        Grid.SetColumn(_pickers.Children[1], 1);
     }
 
     private Control Picker(string glyph, string label, List<SaveEntry> list, SaveEntry cur, Action<SaveEntry> pick)
     {
-        var cb = new ComboBox { Width = 210, MinHeight = 34 };
+        var cb = new ComboBox { MinHeight = 34, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var parts = new List<(TextBlock Name, Control Chip)>();
         foreach (var e in list)
         {
-            var row = Ui.Row(Ui.Text(e.Name, 13, null, FontWeight.SemiBold).M(0, 0, 8, 0), Ui.Chip(e.Cloud ? "CLOUD" : Loc.T("LOKAL", "LOCAL"), e.Cloud ? Ui.InfoC : Ui.LeafC));
+            var name = Ui.Text(e.Name, 13, null, FontWeight.SemiBold).M(0, 0, 8, 0); var chip = Ui.Chip(e.Cloud ? "CLOUD" : Loc.T("LOKAL", "LOCAL"), e.Cloud ? Ui.InfoC : Ui.LeafC);
+            parts.Add((name, chip));
+            var row = Ui.Row(name, chip);
             var item = new ComboBoxItem { Content = row, Tag = e };
             ToolTip.SetTip(item, SavePaths.Display(e.Path));
             cb.Items.Add(item);
@@ -239,7 +251,13 @@ public sealed class MainWindow : Window, Ui.IHost
         cb.SelectedIndex = cur == null ? -1 : list.FindIndex(e => e.Path == cur.Path);
         cb.SelectionChanged += (_, _) => { if (cb.SelectedItem is ComboBoxItem it && it.Tag is SaveEntry e && e.Path != cur?.Path) pick(e); };
         ToolTip.SetTip(cb, label);
-        return Ui.Row(Ui.Icon(glyph, 15, Ui.R("Neon")).M(0, 0, 8, 0), cb);
+        // narrow window: the name matters more than the CLOUD/LOCAL chip (the tooltip still shows the path)
+        cb.SizeChanged += (_, _) =>
+        {
+            bool wide = cb.Bounds.Width >= 200;
+            foreach (var (name, chip) in parts) { name.MaxWidth = Math.Max(40, cb.Bounds.Width - (wide ? 122 : 56)); chip.IsVisible = wide; }
+        };
+        return Ui.Columns((Ui.Icon(glyph, 15, Ui.R("Neon")).M(0, 0, 8, 0), 0), (cb, 1));
     }
 
     private void BuildFooter()
@@ -336,16 +354,16 @@ public sealed class MainWindow : Window, Ui.IHost
             _worlds = Directory.GetDirectories(Path.Combine(demo, "worlds")).Select(d => new SaveEntry { Path = d, Name = Path.GetFileName(d), Modified = Directory.GetLastWriteTime(d) }).ToList();
         }
         _s.AllCharacters = _chars;
-        _s.KnownWorlds.Clear(); _s.KnownWorldEntries.Clear();
+        _s.KnownWorlds.Clear(); _s.KnownWorldEntries.Clear(); _s.UnreadableWorlds.Clear(); MapPage.ForgetWorlds();
         foreach (var w in _worlds)
         {
             try
             {
                 var ws = SavePaths.LoadWorld(w);
+                if (!_s.KnownWorldEntries.TryAdd(ws.Uid, w)) continue; // copies of the same world: the newest one counts
                 _s.KnownWorlds[ws.Uid] = ws.DisplayName;
-                _s.KnownWorldEntries[ws.Uid] = w;
             }
-            catch { }
+            catch (Exception ex) { _s.UnreadableWorlds.Add((w.Name, SavePaths.Scrub(ex.Message))); }
         }
     }
 
@@ -554,10 +572,33 @@ public sealed class MainWindow : Window, Ui.IHost
         return (1600, 1000);
     }
 
+    /// <summary>Developer self-test: lists every text that is cut off or sticks out of its parent into &lt;dir&gt;/audit.txt.</summary>
+    private static void Audit(string dir, string page, Visual root)
+    {
+        var found = new SortedSet<string>();
+        foreach (var tb in root.GetVisualDescendants().OfType<TextBlock>())
+        {
+            if (!tb.IsEffectivelyVisible || string.IsNullOrEmpty(tb.Text)) continue;
+            var txt = tb.Text[..Math.Min(90, tb.Text.Length)].Replace('\n', ' ');
+            if (tb.TextWrapping == Avalonia.Media.TextWrapping.NoWrap)
+            {
+                using var tl = new Avalonia.Media.TextFormatting.TextLayout(tb.Text, new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch), tb.FontSize, Brushes.White);
+                if (tl.Width > tb.Bounds.Width * 1.02 + 1.5) found.Add($"{page}: TEXT {tb.Bounds.Width:0} of {tl.Width:0}: {txt}");
+            }
+            for (var p = tb.GetVisualParent(); p != null && p is not (ScrollViewer or Avalonia.Controls.Presenters.ScrollContentPresenter) && p != root; p = p.GetVisualParent())
+            {
+                if (tb.TranslatePoint(new Point(tb.Bounds.Width, tb.Bounds.Height), p) is not { } c || p is Canvas || p.Bounds.Width <= 0) continue;
+                if (c.X > p.Bounds.Width + 1.5 || c.Y > p.Bounds.Height + 1.5) { found.Add($"{page}: OUT {p.GetType().Name} by {c.X - p.Bounds.Width:0}/{c.Y - p.Bounds.Height:0}: {txt}"); break; }
+            }
+        }
+        File.AppendAllLines(Path.Combine(dir, "audit.txt"), found);
+    }
+
     private async Task Shots(string dir, string only)
     {
         await _assetsTask;
         WindowState = WindowState.Normal; (Width, Height) = ShotSize();
+        if (Environment.GetCommandLineArgs().Contains("--maximized")) WindowState = WindowState.Maximized;
         await Task.Delay(600);
         Directory.CreateDirectory(dir);
         var want = only?.Split(',').Select(int.Parse).ToHashSet();
@@ -574,6 +615,7 @@ public sealed class MainWindow : Window, Ui.IHost
                 if (_pages[i] is MapPage) MapPage.PrepareShot();
                 ShowPage(_pages[i], false);
                 await Task.Delay(1200);
+                Audit(dir, $"linux_{Loc.Code}_{_pages[i].GetType().Name}", this);
                 foreach (var scroll in new[] { 0.0, 0.5, 1.0 })
                 {
                     double max = Math.Max(0, _scroll.Extent.Height - _scroll.Viewport.Height);
@@ -584,6 +626,20 @@ public sealed class MainWindow : Window, Ui.IHost
                     rtb.Render(this);
                     rtb.Save(Path.Combine(dir, $"linux_{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png"));
                     if (max < 10) break;
+                }
+                // the other tabs of this page: audit only
+                var tabField = _pages[i].GetType().GetField("_tab", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+                if (want != null && tabField?.FieldType == typeof(int))
+                {
+                    var first = tabField.GetValue(null);
+                    for (int t = 0; t < 8; t++)
+                    {
+                        tabField.SetValue(null, t);
+                        try { ShowPage(_pages[i], false); } catch { break; }
+                        await Task.Delay(500);
+                        Audit(dir, $"linux_{Loc.Code}_{_pages[i].GetType().Name}#{t}", this);
+                    }
+                    tabField.SetValue(null, first);
                 }
                 if (_pages[i] is CharacterPage && _scroll.Offset.Y > 10)
                 {
@@ -596,6 +652,7 @@ public sealed class MainWindow : Window, Ui.IHost
                 var kv = vp.CustomData.FirstOrDefault(x => x.Key == "example.skills"); if (kv.Key == null) kv = vp.CustomData[0];
                 var vw = Dialog.BuildTextViewer(kv.Key, kv.Value, _ => { }, out _);
                 vw.Show(this); await Task.Delay(800);
+                Audit(dir, $"linux_{Loc.Code}_viewer", vw);
                 using var vr = new RenderTargetBitmap(new PixelSize((int)vw.Bounds.Width, (int)vw.Bounds.Height), new Vector(96, 96));
                 vr.Render(vw);
                 vr.Save(Path.Combine(dir, $"linux_{Loc.Code}_viewer.png"));

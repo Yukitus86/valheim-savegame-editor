@@ -55,7 +55,7 @@ public sealed class StatsPage : PageBase
             string n = names[id];
             var hint = Ui.Mute(Hint(n, st[id]), 11);
             var num = Ui.Num(st[id], v => { foreach (var b in c.Stats.Take(2)) b.Values[id] = (float)v; hint.Text = Hint(n, v); s.Changed(); }, 0, 1e9, n.StartsWith("Distance") ? 1 : 0, 130);
-            rows.Add(Ui.Card(Ui.Split(Ui.Row(Ui.Icon(g.Item3, 14, Ui.B(g.Item4)).M(0, 0, 10, 0), Ui.Stack(Ui.Text(Label(n), 13), hint)), num), new Thickness(14, 10, 14, 10)));
+            rows.Add(Ui.Card(Ui.Split(Ui.Row(Ui.Icon(g.Item3, 14, Ui.B(g.Item4)).M(0, 0, 10, 0), Ui.Stack(Ui.Text(Label(n), 13, null, null, true), hint.Text.Length > 0 ? hint : null)), num), new Thickness(14, 10, 14, 10)));
         }
         root.Children.Add(Widgets.Grid(340, rows.ToArray()));
         root.Children.Add(Ui.Mute(Loc.T("Änderungen gelten für die Gesamtwerte (Spalte „Gesamt“ des Spiels). Erfolge werden nicht nachträglich vergeben.", "Edits apply to the overall totals. Achievements are not granted retroactively."), 11.5, true).M(2, 12, 0, 0));
@@ -88,12 +88,47 @@ public sealed class StatsPage : PageBase
         ["DoorsClosed"] = "Türen geschlossen", ["BeesHarvested"] = "Honig geerntet", ["SapHarvested"] = "Saft geerntet", ["ConsecutiveDaysSurvived"] = "Tage am Stück überlebt", ["ConsecutiveDaysSurvivedMax"] = "Rekord: Tage am Stück",
         ["MaxBuildingHeight"] = "Höchstes Bauwerk", ["MaxComfort"] = "Höchster Komfort", ["FishCaught"] = "Fische gefangen", ["FishHooked"] = "Fische am Haken", ["FishLost"] = "Fische verloren", ["BuiltPieces"] = "Bauteile platziert",
         ["BuildPiecesRemoved"] = "Bauteile entfernt", ["DeepestDungeon"] = "Tiefster Dungeon", ["LeviathanSink"] = "Leviathane versenkt", ["PlayerSpawn"] = "Gespawnt", ["UseGuardianPower"] = "Kraft benutzt", ["SetGuardianPower"] = "Kraft gewählt",
+        ["Cheats"] = "Cheats benutzt", ["ItemStandUses"] = "Gegenstandshalter benutzt", ["ArmorStandUses"] = "Rüstungsständer benutzt", ["TombstonesFit"] = "Grab komplett eingesammelt",
+        ["TurretAmmoAdded"] = "Geschütz nachgeladen", ["TurretTrophySet"] = "Geschütz-Trophäe gesetzt", ["TrapArmed"] = "Fallen gespannt", ["TrapTriggered"] = "Fallen ausgelöst", ["PlaceStacks"] = "Stapel abgelegt",
+        ["PortalDungeonIn"] = "Dungeons betreten", ["PortalDungeonOut"] = "Dungeons verlassen", ["CraftFood"] = "Essen gekocht", ["CraftFoodBonus"] = "Essen: Bonus", ["CraftGrill"] = "Gegrillt", ["CraftGrillBurnt"] = "Beim Grillen verbrannt",
+        ["CraftGrillBonus"] = "Gegrillt: Bonus", ["CraftWeapon"] = "Waffen hergestellt", ["CraftArmor"] = "Rüstungen hergestellt", ["CraftTrinket"] = "Schmuck hergestellt", ["CraftAmmo"] = "Munition hergestellt",
+        ["CraftMaterial"] = "Materialien hergestellt", ["CraftTool"] = "Werkzeuge hergestellt", ["CraftTorch"] = "Fackeln hergestellt", ["CraftBait"] = "Köder hergestellt", ["CraftOther"] = "Sonstiges hergestellt",
+        ["HarvestCrop"] = "Feldfrüchte geerntet", ["HarvestBerry"] = "Beeren gepflückt", ["HarvestMushroom"] = "Pilze gepflückt", ["HarvestVine"] = "Ranken geerntet", ["HarvestBonus"] = "Ernte: Bonus",
+        ["MaxBuildingHeightWorld"] = "Höchstes Bauwerk (Welt)", ["TreasureBuriedFound"] = "Vergrabene Schätze gefunden", ["TreasureDungeonFound"] = "Dungeon-Schätze gefunden", ["TreasureLocationFound"] = "Schätze an Orten gefunden",
+        ["LavaLeviathanSink"] = "Lava-Leviathane versenkt", ["ExploreNorth"] = "Erkundet: Norden", ["ExploreSouth"] = "Erkundet: Süden", ["ExploreEast"] = "Erkundet: Osten", ["ExploreWest"] = "Erkundet: Westen",
+        ["ExploreNorthNoMap"] = "Erkundet: Norden (ohne Karte)", ["ExploreSouthNoMap"] = "Erkundet: Süden (ohne Karte)", ["ExploreEastNoMap"] = "Erkundet: Osten (ohne Karte)", ["ExploreWestNoMap"] = "Erkundet: Westen (ohne Karte)",
+        ["BossKillMultiplayer"] = "Bosse im Team besiegt", ["BossKillSolo"] = "Bosse allein besiegt", ["VillagePointsMax"] = "Dorfpunkte (Maximum)", ["DistanceSailHelm"] = "Am Steuer gesegelt", ["BuiltPiecesNoDebt"] = "Bauteile ohne Schulden",
+        ["BuildClusterMisc"] = "Gebaut: Verschiedenes", ["BuildClusterCrafting"] = "Gebaut: Handwerk", ["BuildClusterBuilding"] = "Gebaut: Bauteile", ["BuildClusterFloor"] = "Gebaut: Böden", ["BuildClusterWall"] = "Gebaut: Wände",
+        ["BuildClusterRoof"] = "Gebaut: Dächer", ["BuildClusterArchitecture"] = "Gebaut: Architektur", ["BuildClusterFurniture"] = "Gebaut: Möbel", ["BuildClusterLighting"] = "Gebaut: Beleuchtung", ["BuildClusterDecor"] = "Gebaut: Deko",
+        ["BuildClusterStorage"] = "Gebaut: Lager", ["BuildClusterTransport"] = "Gebaut: Transport", ["BuildClusterFood"] = "Gebaut: Essen", ["BuildClusterMeads"] = "Gebaut: Met", ["BuildClusterFeasts"] = "Gebaut: Festmahle",
+        ["BuildClusterDefense"] = "Gebaut: Verteidigung", ["BuildClusterStacks"] = "Gebaut: Stapel", ["BuildClusterStairs"] = "Gebaut: Treppen", ["BuildClusterDoors"] = "Gebaut: Türen", ["BuildClusterSeasonal"] = "Gebaut: Saisonales",
+        ["TamedPetting"] = "Tiere gestreichelt", ["TamedCommand"] = "Tieren Befehle gegeben", ["TreeFir"] = "Fichten gefällt", ["TreeOak"] = "Eichen gefällt", ["TreePine"] = "Kiefern gefällt", ["TreeAshlands"] = "Aschenland-Bäume gefällt",
+        ["TreeYggdrasilShoot"] = "Yggdrasil-Triebe gefällt", ["TreeSwamp"] = "Sumpfbäume gefällt", ["TreeBeech"] = "Buchen gefällt", ["TreeBirch"] = "Birken gefällt", ["TreeSnowFir"] = "Schneefichten gefällt", ["TreeSnowPine"] = "Schneekiefern gefällt",
+    };
+
+    private static readonly Dictionary<string, string> PowerDe = new() { ["Elder"] = "Der Uralte", ["Bonemass"] = "Knochenwanst", ["Queen"] = "Die Königin", ["Ashlands"] = "Fader", ["DeepNorth"] = "Kall Fimbulbringer" };
+    private static readonly Dictionary<string, string> DeathDe = new()
+    {
+        ["Undefined"] = "Tod: unbekannt", ["EnemyHit"] = "Tod durch Gegner", ["PlayerHit"] = "Tod durch Spieler", ["Fall"] = "Tod durch Sturz", ["Drowning"] = "Ertrunken", ["Burning"] = "Verbrannt", ["Freezing"] = "Erfroren",
+        ["Poisoned"] = "Vergiftet", ["Smoke"] = "Im Rauch erstickt", ["Water"] = "Tod durch Wasser", ["EdgeOfWorld"] = "Über den Weltrand gefallen", ["Impact"] = "Tod durch Aufprall", ["Cart"] = "Tod durch Karren",
+        ["Tree"] = "Tod durch Baum", ["Self"] = "Selbst verursacht", ["Structural"] = "Tod durch Einsturz", ["Turret"] = "Tod durch Geschütz", ["Boat"] = "Tod durch Boot", ["Stalagtite"] = "Tod durch Stalaktit",
+        ["Catapult"] = "Tod durch Katapult", ["CinderFire"] = "Tod durch Glutfeuer", ["AshlandsOcean"] = "Tod im Aschenland-Ozean", ["Incinerator"] = "Tod durch Verbrennungsofen", ["DrawBridge"] = "Tod durch Zugbrücke",
+        ["AshlandsLava"] = "Tod durch Lava",
     };
 
     private static string Label(string n)
     {
         if (Loc.De && De.TryGetValue(n, out var d)) return d;
-        if (Loc.De && n.StartsWith("DeathBy")) return "Tod durch " + Split(n[7..]);
+        if (Loc.De)
+        {
+            if (n.StartsWith("DeathByTreeTier")) return "Tod durch Baum (Stufe " + n[15..] + ")";
+            if (n.StartsWith("DeathBy")) return DeathDe.TryGetValue(n[7..], out var by) ? by : "Tod durch " + Split(n[7..]);
+            foreach (var (pre, post) in new[] { ("SetPower", " gewählt"), ("UsePower", " benutzt") })
+                if (n.StartsWith(pre)) return "Kraft: " + (PowerDe.TryGetValue(n[8..], out var b) ? b : n[8..]) + post;
+            if (n.StartsWith("TreeTier")) return "Bäume gefällt (Stufe " + n[8..] + ")";
+            if (n.StartsWith("MineTier")) return "Abgebaut (Stufe " + n[8..] + ")";
+            if (n.StartsWith("FishCaughtTier")) return "Fische gefangen (Stufe " + n[14..] + ")";
+        }
         var en = Split(n);
         return Loc.Ru ? Loc.T(en, en) : en;
     }

@@ -18,6 +18,7 @@ public sealed class MapPage : PageBase
     private static bool _showLocations;
     private static bool _showObjects = true;
     private static readonly Dictionary<long, WorldSave> WorldCache = new();
+    public static void ForgetWorlds() => WorldCache.Clear();
 
     // locations worth showing (prefab, glyph, EN, DE, colour, boss pin token)
     private static readonly (string P, string G, string En, string De, string Hex, string Pin)[] Special =
@@ -71,9 +72,7 @@ public sealed class MapPage : PageBase
             try { ws = SavePaths.LoadWorld(we); } catch { }
             WorldCache[_uid] = ws;
         }
-        var cacheDir = ws != null && File.Exists(Path.Combine(ws.Chunked ? ws.Id : Path.GetDirectoryName(ws.Id) ?? "", "cacheMinimapBiome")) ? ws.Id : ws != null ? SavePaths.MinimapCacheDir(Path.GetFileName(ws.Id.TrimEnd('\\'))) ?? SavePaths.MinimapCacheDir(ws.DisplayName) : null;
-        var img = cacheDir != null ? MapRenderer.Load(cacheDir) : null;
-        if (img != null && ws != null && img.Seed != ws.Seed) img = null;
+        var img = ws != null ? MapRenderer.Load(SavePaths.MinimapCacheDir(ws)) : null;
 
         var view = new MapView(map, img) { Height = 660, Tool = _tool, BrushRadius = _radius };
         Ui.FillHeight(view, 60, 520); // grows with the window (maximized / large screens)
@@ -111,30 +110,41 @@ public sealed class MapPage : PageBase
         }
         BuildMarkers();
 
+        var pinList = new StackPanel();
+        var pinTitle = Ui.Text("", 11, Ui.R("TextMute"), FontWeights.SemiBold);
+        var positions = new StackPanel();
         view.Changed += () => { s.Changed(); UpdPct(); };
         view.PinRequested += pos =>
         {
             map.Pins.Add(new Pin { Name = Loc.T("Markierung", "Marker"), Pos = pos, Type = 3, OwnerId = 0 });
-            s.Changed(); BuildMarkers(); s.Toast(Loc.T("Markierung gesetzt", "Pin added"));
+            s.Changed(); BuildMarkers(); BuildPins(); s.Toast(Loc.T("Markierung gesetzt", "Pin added"));
         };
         view.TeleportRequested += pos =>
         {
             float h = Math.Max(view.HeightAt(pos.X, pos.Z), 30f) + 1.5f;
             wd.HaveLogout = true; wd.Logout = new Vec3(pos.X, h, pos.Z);
-            s.Changed(); BuildMarkers(); s.Toast(Loc.T("Du erscheinst beim nächsten Login hier", "You will appear here on next login"));
+            s.Changed(); BuildMarkers(); BuildPositions(); s.Toast(Loc.T("Du erscheinst beim nächsten Login hier", "You will appear here on next login"));
         };
         view.HomeRequested += pos =>
         {
             float h = Math.Max(view.HeightAt(pos.X, pos.Z), 30f) + 1.5f;
             wd.Home = new Vec3(pos.X, h, pos.Z);
-            s.Changed(); BuildMarkers(); s.Toast(Loc.T("Zuhause gesetzt", "Home set"));
+            s.Changed(); BuildMarkers(); BuildPositions(); s.Toast(Loc.T("Zuhause gesetzt", "Home set"));
         };
 
         // ---------- side panel ----------
-        var pinList = new StackPanel();
+        void BuildPositions()
+        {
+            positions.Children.Clear();
+            positions.Children.Add(PosRow("@user", Loc.T("Logout", "Logout"), wd.HaveLogout ? wd.Logout : (Vec3?)null, () => view.CenterOn(wd.Logout, 2.5), () => { wd.HaveLogout = false; s.Changed(); BuildMarkers(); s.Refresh(); }));
+            positions.Children.Add(PosRow("@bed", Loc.T("Zuhause", "Home"), wd.Home, () => view.CenterOn(wd.Home, 2.5), null));
+            positions.Children.Add(PosRow("@skull", Loc.T("Grab", "Tombstone"), wd.HaveDeath ? wd.Death : (Vec3?)null, () => view.CenterOn(wd.Death, 2.5), () => { wd.HaveDeath = false; s.Changed(); BuildMarkers(); s.Refresh(); }));
+        }
+        BuildPositions();
         void BuildPins()
         {
             pinList.Children.Clear();
+            pinTitle.Text = Loc.T("MARKIERUNGEN", "PINS") + $"  ({map.Pins.Count})";
             foreach (var pin in map.Pins.ToList())
             {
                 var name = Ui.TextField(pin.Name, v => { pin.Name = v; s.Changed(); BuildMarkers(); }, 150);
@@ -157,6 +167,7 @@ public sealed class MapPage : PageBase
 
         var side = Ui.Stack(
             Ui.Field(Loc.T("Welt", "World"), chooser),
+            s.KnownWorldEntries.Keys.Any(u => c.WorldByUid(u) == null) ? Ui.Mute(Loc.T("Nur Welten, die dieser Charakter betreten hat.", "Only worlds this character has entered."), 11, true).M(0, -6, 0, 12) : null,
             Ui.Row(Ui.Mute(Loc.T("ERKUNDET  ", "EXPLORED  "), 10.5), pct),
             Ui.Bar(map.ExploredFraction(), 1, Ui.R("AccentGrad")).M(0, 4, 0, 14),
             Ui.Field(Loc.T("Pinselgröße", "Brush size"), Ui.SliderRow(_radius, 4, 160, v => { _radius = (int)v; view.BrushRadius = _radius; }, 0, " px")),
@@ -181,20 +192,26 @@ public sealed class MapPage : PageBase
             }, "@pin").M(0, 8, 0, 0).HA(HorizontalAlignment.Left) : Ui.Mute(Loc.T("Welt nicht auf diesem PC – Boss-Positionen unbekannt.", "World not on this PC – boss positions unknown."), 11, true).M(0, 6, 0, 0),
             Ui.Divider(14, 10),
             Ui.Text(Loc.T("POSITIONEN", "POSITIONS"), 11, Ui.R("TextMute"), FontWeights.SemiBold),
-            PosRow("@user", Loc.T("Logout", "Logout"), wd.HaveLogout ? wd.Logout : (Vec3?)null, () => view.CenterOn(wd.Logout, 2.5), () => { wd.HaveLogout = false; s.Changed(); BuildMarkers(); s.Refresh(); }),
-            PosRow("@bed", Loc.T("Zuhause", "Home"), wd.Home, () => view.CenterOn(wd.Home, 2.5), null),
-            PosRow("@skull", Loc.T("Grab", "Tombstone"), wd.HaveDeath ? wd.Death : (Vec3?)null, () => view.CenterOn(wd.Death, 2.5), () => { wd.HaveDeath = false; s.Changed(); BuildMarkers(); s.Refresh(); }),
+            positions,
             Ui.Mute(Loc.T("Tipp: Werkzeug „Teleport“ wählen und auf die Karte klicken – du erscheinst beim nächsten Einloggen dort.", "Tip: pick the “Teleport” tool and click the map – you will spawn there on your next login."), 11, true).M(0, 6, 0, 0),
             Ui.Divider(12, 10),
-            Ui.Text(Loc.T("MARKIERUNGEN", "PINS") + $"  ({map.Pins.Count})", 11, Ui.R("TextMute"), FontWeights.SemiBold),
+            pinTitle,
             new ScrollViewer { Content = pinList, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }.M(0, 6, 0, 0));
 
         var mapCard = Ui.Card(Ui.Stack(Ui.Split(tools, Ui.Btn(Loc.T("Einpassen", "Fit"), () => view.Fit(), "@target")), new Border
         {
             Child = view, CornerRadius = new CornerRadius(6), ClipToBounds = true, Margin = new Thickness(0, 12, 0, 0), BorderBrush = Ui.B(Ui.Hex("#22324A")), BorderThickness = new Thickness(1),
-        }, img == null ? Ui.Mute(Loc.T("Kein Minimap-Cache dieser Welt auf diesem PC gefunden – es wird nur der Nebel angezeigt. Einmal in Valheim betreten erzeugt ihn.", "No minimap cache for this world on this PC – only the fog is shown. Entering the world once in Valheim creates it."), 11, true).M(2, 8, 0, 0) : null), new Thickness(14));
-        root.Children.Add(Ui.Columns((mapCard, 1), (new Border { Width = 14 }, 0), (Ui.Card(side, new Thickness(18)).W(330), 0)));
+        }, img == null ? Ui.Mute(NoMapReason(s, ws), 11, true).M(2, 8, 0, 0) : null), new Thickness(14));
+        root.Children.Add(Ui.Columns((mapCard, 1), (new Border { Width = 14 }, 0), (Ui.Card(side, new Thickness(18)).W(350), 0)));
         return root;
+    }
+
+    private static string NoMapReason(Session s, WorldSave ws)
+    {
+        if (ws != null) return Loc.T("Kein Minimap-Cache dieser Welt auf diesem PC gefunden – es wird nur der Nebel angezeigt. Einmal in Valheim betreten erzeugt ihn.", "No minimap cache for this world on this PC – only the fog is shown. Entering the world once in Valheim creates it.");
+        var txt = Loc.T("Die Weltdatei wurde auf diesem PC nicht gefunden (z. B. Server-Welt) – es wird nur der Nebel angezeigt.", "The world file was not found on this PC (e.g. a server world) – only the fog is shown.");
+        if (s.UnreadableWorlds.Count > 0) txt += " " + Loc.T("Nicht lesbar: ", "Could not be read: ") + string.Join(", ", s.UnreadableWorlds.Select(u => $"{u.Name} ({u.Error})"));
+        return txt;
     }
 
     /// <summary>Merge the explored area and pins of another character that visited the same world (like the cartography table).</summary>
@@ -202,7 +219,7 @@ public sealed class MapPage : PageBase
     {
         var others = s.AllCharacters.Where(e => e.Path != s.CharEntry?.Path).ToList();
         if (others.Count == 0) return null;
-        return Ui.Btn(Loc.T("Karte von anderem Charakter übernehmen…", "Merge map from another character…"), () =>
+        return Ui.Btn(Loc.T("Karte eines anderen Charakters…", "Merge map from another character…"), () =>
         {
             var found = new List<(SaveEntry e, MapData m)>();
             foreach (var e in others)

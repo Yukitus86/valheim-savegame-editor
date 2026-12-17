@@ -26,11 +26,13 @@ public sealed class CharacterPage : PageBase
         {
             preview.Children.Clear();
             var skin = ToColor(p.SkinColor); var hair = ToColor(p.HairColor);
+            // a fresh character has empty names: the game treats that like "None"
+            string beard = string.IsNullOrEmpty(p.Beard) ? "BeardNone" : p.Beard, style = string.IsNullOrEmpty(p.Hair) ? "HairNone" : p.Hair;
             // stylised viking bust: shoulders, head, hair, beard, helmet rim
             preview.Children.Add(new Ellipse { Width = 140, Height = 70, Fill = Ui.Radial(Ui.Hex("#2B3A52"), Ui.Hex("#141E2C")), VerticalAlignment = VerticalAlignment.Bottom });
             preview.Children.Add(new Ellipse { Width = 70, Height = 84, Fill = Ui.Radial(Lighten(skin, 0.15), skin), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 22, 0, 0) });
-            preview.Children.Add(new Path { Data = Geometry.Parse("M40,40 C40,8 110,8 110,40 L110,52 C100,36 50,36 40,52 Z"), Fill = Ui.B(hair), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 0) });
-            if (!p.Beard.Equals("BeardNone", StringComparison.OrdinalIgnoreCase))
+            if (style != "HairNone") preview.Children.Add(new Path { Data = Geometry.Parse("M40,40 C40,8 110,8 110,40 L110,52 C100,36 50,36 40,52 Z"), Fill = Ui.B(hair), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 0) });
+            if (beard != "BeardNone")
                 preview.Children.Add(new Path { Data = Geometry.Parse("M48,78 C52,128 98,128 102,78 C92,92 58,92 48,78 Z"), Fill = Ui.B(hair), HorizontalAlignment = HorizontalAlignment.Left });
             preview.Children.Add(new Ellipse { Width = 7, Height = 5, Fill = Ui.B(Ui.Hex("#1A2230")), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(60, 62, 0, 0) });
             preview.Children.Add(new Ellipse { Width = 7, Height = 5, Fill = Ui.B(Ui.Hex("#1A2230")), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(83, 62, 0, 0) });
@@ -46,15 +48,16 @@ public sealed class CharacterPage : PageBase
             return l;
         }
         var beards = Opts("beard", "BeardNone"); var hairs = Opts("hair", "HairNone");
-        if (!beards.Any(b => b.Item1 == p.Beard)) beards.Add((p.Beard, p.Beard));
-        if (!hairs.Any(b => b.Item1 == p.Hair)) hairs.Add((p.Hair, p.Hair));
+        string curBeard = string.IsNullOrEmpty(p.Beard) ? "BeardNone" : p.Beard, curHair = string.IsNullOrEmpty(p.Hair) ? "HairNone" : p.Hair;
+        if (!beards.Any(b => b.Item1 == curBeard)) beards.Add((curBeard, curBeard));
+        if (!hairs.Any(b => b.Item1 == curHair)) hairs.Add((curHair, curHair));
 
         var ident = Ui.Stack(
-            Ui.Field(Loc.T("Name", "Name"), Ui.TextField(c.Name, v => { if (v.Trim().Length > 0) { c.Name = v.Trim(); s.Changed(); } }, 260),
+            Ui.Field(Loc.T("Name", "Name"), Ui.TextField(c.Name, v => { if (v.Trim().Length > 0) { c.Name = v.Trim(); s.Changed(); } }, 240),
                      Loc.T("Der Dateiname bleibt unverändert.", "The file name stays the same.")),
             Ui.Field(Loc.T("Körperform", "Body type"), Ui.Segmented(new[] { (0, Loc.T("Typ 1 (männlich)", "Type 1 (male)")), (1, Loc.T("Typ 2 (weiblich)", "Type 2 (female)")) }, p.Model, v => { p.Model = v; s.Changed(); })),
-            Ui.Field(Loc.T("Bart", "Beard"), Ui.Combo(beards, p.Beard, v => { p.Beard = v; s.Changed(); DrawPreview(); }, 260)),
-            Ui.Field(Loc.T("Frisur", "Hair style"), Ui.Combo(hairs, p.Hair, v => { p.Hair = v; s.Changed(); DrawPreview(); }, 260)));
+            Ui.Field(Loc.T("Bart", "Beard"), Ui.Combo(beards, curBeard, v => { p.Beard = v; s.Changed(); DrawPreview(); }, 240)),
+            Ui.Field(Loc.T("Frisur", "Hair style"), Ui.Combo(hairs, curHair, v => { p.Hair = v; s.Changed(); DrawPreview(); }, 240)));
 
         var colors = Ui.Stack(
             ColorEditor(Loc.T("Hautton", "Skin tone"), p.SkinColor, SkinPresets, v => { p.SkinColor = v; s.Changed(); DrawPreview(); }),
@@ -70,7 +73,7 @@ public sealed class CharacterPage : PageBase
         root.Children.Add(Widgets.Grid(300,
             Vital("@heart", Loc.T("Leben", "Health"), p.Health, Math.Max(p.MaxHealth, 1), Ui.DangerC, v => { p.Health = (float)v; s.Changed(); }),
             Vital("@bolt", Loc.T("Ausdauer", "Stamina"), p.Stamina, Math.Max(p.MaxStamina, 1), Ui.GoldC, v => { p.Stamina = (float)v; s.Changed(); }),
-            Vital("@sparkle", Loc.T("Eitr", "Eitr"), p.Eitr, Math.Max(p.MaxEitr, 1), Ui.PurpleC, v => { p.Eitr = (float)v; s.Changed(); })));
+            Vital("@sparkle", Loc.T("Eitr", "Eitr"), p.Eitr, p.MaxEitr, Ui.PurpleC, v => { p.Eitr = (float)v; s.Changed(); })));
 
         // ================= food =================
         root.Children.Add(Ui.Section(Loc.T("Aktive Mahlzeiten", "Active meals"), Loc.T("Bis zu drei Gerichte gleichzeitig – mit verbleibender Wirkdauer.", "Up to three dishes at once – with the time they still last."),
@@ -212,7 +215,7 @@ public sealed class CharacterPage : PageBase
         }
         if (list.Count == 0) rows.Children.Add(Ui.Mute(Loc.T("Keine Mod-Daten in diesem Charakter – nur Mods (BepInEx-Plugins) schreiben hier etwas hinein. Zum Testen unten einen Eintrag anlegen.",
                                                               "No mod data in this character – only mods (BepInEx plugins) write data here. To try it, add an entry below."), 11.5, true));
-        var (nk, nkBox) = Hinted(Loc.T("Schlüssel (z. B. Mod-ID)", "Key (e.g. mod id)"));
+        var (nk, nkBox) = Hinted(Loc.T("Schlüssel (Mod-ID)", "Key (e.g. mod id)"));
         var (nv, nvBox) = Hinted(Loc.T("Wert", "Value"));
         void Add()
         {
@@ -290,7 +293,7 @@ public sealed class CharacterPage : PageBase
     private static FrameworkElement Vital(string glyph, string label, double v, double max, Color c, Action<double> set)
     {
         var big = Ui.Display(Loc.N(v), 26, Ui.B(c));
-        var slider = Ui.SliderRow(Math.Min(v, max), 0, max, x => { big.Text = Loc.N(x); set(x); }, 0);
+        var slider = Ui.SliderRow(Math.Min(v, max), 0, Math.Max(max, 1), x => { big.Text = Loc.N(x); set(x); }, 0);
         var s = Ui.Stack(Ui.Row(Ui.IconTile(glyph, c, 38, 16).M(0, 0, 12, 0), Ui.Stack(Ui.Mute(label.ToUpper(Loc.Cur), 10.5), Ui.Row(big, Ui.Mute("  / " + Loc.N(max), 12).M(0, 8, 0, 0)))),
             slider.M(0, 10, 0, 0),
             Ui.Btn(Loc.T("Auffüllen", "Fill up"), () => { set(max); big.Text = Loc.N(max); ((Slider)((Grid)slider).Children[0]).Value = max; }, glyph).M(0, 6, 0, 0).HA(HorizontalAlignment.Left));

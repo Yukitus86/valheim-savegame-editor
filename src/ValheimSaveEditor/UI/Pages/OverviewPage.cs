@@ -31,7 +31,7 @@ public sealed class OverviewPage : PageBase
         var rings = Ui.Row(
             Ring("@heart", Loc.T("Leben", "Health"), p.Health, p.MaxHealth, Ui.DangerC),
             Ring("@bolt", Loc.T("Ausdauer", "Stamina"), p.Stamina, p.MaxStamina, GP).M(18, 0, 0, 0),
-            Ring("@sparkle", Loc.T("Eitr", "Eitr"), p.Eitr, Math.Max(p.MaxEitr, 1), Ui.PurpleC).M(18, 0, 0, 0));
+            Ring("@sparkle", Loc.T("Eitr", "Eitr"), p.Eitr, p.MaxEitr, Ui.PurpleC).M(18, 0, 0, 0));
         var hero = Ui.Card(Ui.Split(left, rings, 24), new Thickness(26, 22, 26, 22), Ui.AccentC);
         root.Children.Add(hero);
 
@@ -77,7 +77,7 @@ public sealed class OverviewPage : PageBase
         {
             var name = s.WorldNameFor(w.Uid) ?? Loc.T("Unbekannte Welt", "Unknown world") + $" ({w.Uid})";
             double ex = w.MapRaw == null ? 0 : (w.Map?.ExploredFraction() ?? 0);
-            wl.Children.Add(Ui.Split(Ui.Row(Ui.Icon("@globe", 14, Ui.R("TextDim")).M(0, 0, 10, 0), Ui.Stack(Ui.Text(name, 13.5), Ui.Mute(Loc.T("Erkundet: ", "Explored: ") + ex.ToString("P1", Loc.Cur) + (w.HaveLogout ? Loc.T("  ·  zuletzt hier ausgeloggt", "  ·  last logout here") : ""), 11))),
+            wl.Children.Add(Ui.Split(Ui.Row(Ui.Icon("@globe", 14, Ui.R("TextDim")).M(0, 0, 10, 0), Ui.Stack(Ui.Text(name, 13.5), Ui.Mute(Loc.T("Erkundet: ", "Explored: ") + ex.ToString("P1", Loc.Cur) + (w.HaveLogout ? Loc.T("  ·  zuletzt hier ausgeloggt", "  ·  last logout here") : ""), 11, true))),
                 Ui.Bar(ex, 1, Ui.R("AccentGrad")).W(120)).M(0, 6, 0, 6));
         }
         if (c.Worlds.Count == 0) wl.Children.Add(Ui.Dim(Loc.T("Noch keine Welt besucht.", "No world visited yet."), 12.5));
@@ -97,7 +97,7 @@ public sealed class OverviewPage : PageBase
 
     public static FrameworkElement ActionTile(string glyph, string title, string desc, Color c, Action click)
     {
-        var s = Ui.Columns((Ui.IconTile(glyph, c, 44, 18).M(0, 0, 14, 0), 0), (Ui.Stack(Ui.Text(title, 14, null, FontWeights.SemiBold), Ui.Mute(desc, 11.5, true).M(0, 2, 0, 0)), 1));
+        var s = Ui.Columns((Ui.IconTile(glyph, c, 44, 18).M(0, 0, 14, 0), 0), (Ui.Stack(Ui.Text(title, 14, null, FontWeights.SemiBold, true), Ui.Mute(desc, 11.5, true).M(0, 2, 0, 0)), 1));
         var card = Ui.Card(s, new Thickness(14, 12, 14, 12));
         card.Hand();
         var normal = card.Background;

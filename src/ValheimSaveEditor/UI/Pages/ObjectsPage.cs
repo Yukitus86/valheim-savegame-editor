@@ -97,7 +97,7 @@ public sealed class ObjectsPage : PageBase
             if (inv.Count > 10) thumbs.Children.Add(Ui.Mute($"+{inv.Count - 10}", 11).M(4, 6, 0, 0));
             var zz = z; var invv = inv;
             var body = new StackPanel();
-            var head = Ui.Split(Ui.Row(icon.M(0, 0, 12, 0), Ui.Stack(Ui.Text(piece?.Name ?? zz.Info?.Name ?? zz.PrefabName, 14, null, FontWeights.SemiBold),
+            var head = Ui.Split(Ui.Row(icon.M(0, 0, 12, 0), Ui.Stack(Ui.Text(piece?.Name ?? zz.Info?.Name ?? zz.PrefabName, 14, null, FontWeights.SemiBold, true),
                     Ui.Mute($"{inv.Count} / {size.Item1 * size.Item2} " + Loc.T("Plätze", "slots") + "  ·  " + Where(zz) + (IsBuilt(zz) ? "  ·  " + zz.GetString(ZKeys.CreatorName) : ""), 11))),
                 Ui.Btn(Open.Contains(zz) ? Loc.T("Schließen", "Close") : Loc.T("Bearbeiten", "Edit"), () => { if (!Open.Remove(zz)) Open.Add(zz); s.Refresh(); }, "@backpack"));
             body.Children.Add(head);

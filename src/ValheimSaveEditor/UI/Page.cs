@@ -15,6 +15,8 @@ public sealed class Session
 
     public Action<string, bool> ToastSink;
     public Action RefreshSink;
+    /// <summary>A save file was restored from a backup: reload it if it is open.</summary>
+    public Action<string> RestoredSink;
     public Action<Type> NavigateSink;
     public Action<SaveEntry> SelectWorldSink;
 
@@ -48,6 +50,8 @@ public sealed class Session
     }
     public Dictionary<long, string> KnownWorlds = new();
     public Dictionary<long, SaveEntry> KnownWorldEntries = new();
+    /// <summary>Worlds on this PC that could not be read, with the reason.</summary>
+    public List<(string Name, string Error)> UnreadableWorlds = new();
 }
 
 public abstract class PageBase

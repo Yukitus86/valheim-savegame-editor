@@ -159,7 +159,31 @@ public sealed class GamePrefab
     [JsonPropertyName("t")] public string Token { get; set; }
     [JsonPropertyName("en")] public string En { get; set; }
     [JsonPropertyName("de")] public string De { get; set; }
-    [JsonIgnore] public string Name => string.IsNullOrEmpty(Loc.G(En, De)) ? GameDb.Pretty(Prefab.Replace("piece_", "")) : (Loc.G(En, De));
+    [JsonIgnore] public string Name => string.IsNullOrEmpty(Loc.G(En, De)) ? ChestName() ?? GameDb.Pretty(Prefab.Replace("piece_", "")) : (Loc.G(En, De));
+
+    /// <summary>Readable names for the game's treasure chests, which only have a technical name ("TreasureChest_meadows_buried").</summary>
+    private string ChestName()
+    {
+        if (Prefab.StartsWith("loot_chest")) return Loc.T("Beutetruhe", "Loot chest");
+        if (Prefab.StartsWith("shipwreck_")) return Loc.T("Truhe im Schiffswrack", "Shipwreck chest");
+        if (Prefab == "stonechest") return Loc.T("Steintruhe", "Stone chest");
+        if (!Prefab.StartsWith("TreasureChest")) return null;
+        var where = new List<string>();
+        foreach (var w in Prefab.Split('_').Skip(1))
+        {
+            var n = w switch
+            {
+                "meadows" => GameDb.Text("$biome_meadows"), "blackforest" => GameDb.Text("$biome_blackforest"), "swamp" => GameDb.Text("$biome_swamp"), "mountains" => GameDb.Text("$biome_mountain"),
+                "heath" or "plains" => GameDb.Text("$biome_plains"), "ashland" => GameDb.Text("$biome_ashlands"), "deepnorth" => GameDb.Text("$biome_deepnorth"),
+                "fCrypt" or "forestcrypt" => Loc.T("Grabkammer", "Burial chambers"), "sunkencrypt" => Loc.T("Versunkene Krypta", "Sunken crypt"), "trollcave" => Loc.T("Trollhöhle", "Troll cave"),
+                "mountaincave" => Loc.T("Frosthöhle", "Frost cave"), "plainsfortress" => Loc.T("Fuling-Festung", "Fuling fortress"), "dvergrtower" => Loc.T("Dvergr-Turm", "Dvergr tower"),
+                "dvergrtown" => Loc.T("Dvergr-Mine", "Infested mine"), "dvergr" => "Dvergr", "village" => Loc.T("Dorf", "Village"), "memorial" => Loc.T("Gedenkstätte", "Memorial"), "morkhalla" => "Morkhalla",
+                "buried" => Loc.T("vergraben", "buried"), "hildir" => "Hildir", _ => null,
+            };
+            if (n != null) where.Add(n);
+        }
+        return Loc.T("Schatztruhe", "Treasure chest") + (where.Count > 0 ? " · " + string.Join(", ", where) : "");
+    }
 }
 
 public sealed class GameData

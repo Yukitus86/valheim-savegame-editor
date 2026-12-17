@@ -25,9 +25,16 @@ public sealed class WorldSave
     public bool NeedsDb;
     public List<string> StartingKeys = new();
     public byte[] FwlTail = Array.Empty<byte>();
+    /// <summary>Everything before the world name (version, plus the block of a world generator mod). Written back unchanged.</summary>
+    public byte[] FwlHead = Array.Empty<byte>();
+    /// <summary>Id of the world generator mod that made this world (e.g. "dev.gurebu.riverheim"); null for a normal world.</summary>
+    public string Generator;
+    public string GeneratorName => Generator == null ? null : Generator.Contains("riverheim", StringComparison.OrdinalIgnoreCase) ? "Riverheim"
+        : Generator.Length == 0 ? "?" : GameDb.Pretty(Generator[(Generator.LastIndexOf('.') + 1)..]);
 
     // ---- db2
     public bool DbLoaded;
+    public string DbError;
     public int DbVersion;
     public double NetTime;
     public byte[] GeneratedZones = Array.Empty<byte>();
@@ -58,7 +65,9 @@ public sealed class WorldSave
         w.DbPath = Path.Combine(folder, $"_main.{w.SaveNumber}.db2");
         w.ReadMeta();
         w.LastWrite = File.GetLastWriteTime(w.FwlPath);
-        if (File.Exists(w.DbPath)) w.ReadDb2();
+        if (File.Exists(w.DbPath))
+            try { w.ReadDb2(); }
+            catch (Exception ex) { w.DbLoaded = false; w.DbError = SavePaths.Scrub(ex.Message); w.GlobalKeys.Clear(); w.Locations.Clear(); w.EventName = ""; } // name, seed and map still work
         return w;
     }
 
@@ -84,14 +93,68 @@ public sealed class WorldSave
     {
         var b = File.ReadAllBytes(FwlPath);
         var outer = new ZReader(b);
-        var r = new ZReader(outer.Bytes(outer.Int()));
-        FwlVersion = r.Int();
+        var data = outer.Bytes(outer.Int());
+        int start = ReadHead(data);
         if (FwlVersion > 42) throw new InvalidDataException($"World version {FwlVersion} is newer than this editor supports.");
+        FwlHead = data[..start];
+        var r = new ZReader(data, start);
         Name = r.Str(); SeedName = r.Str(); Seed = r.Int(); Uid = r.Long();
         if (FwlVersion >= 26) WorldGenVersion = r.Int();
         if (FwlVersion >= 30) NeedsDb = r.Bool();
         if (FwlVersion >= 32) StartingKeys = r.StrList();
         FwlTail = r.Rest();
+    }
+
+    /// <summary>
+    /// Reads the version and returns where the world name starts. World generator mods put their own data in front of it:
+    /// Worldhalla (Riverheim 1.3+): uint 0x80000000, version, byte array { generator id, settings }.
+    /// Riverheim 1.0 - 1.2:         int -1, generator id, version, settings list (the beta: no settings).
+    /// Anything else is found by looking for the name/seed/seed-hash triple.
+    /// </summary>
+    private int ReadHead(byte[] data)
+    {
+        var r = new ZReader(data);
+        uint first = r.UInt();
+        if (first < 1000) { FwlVersion = (int)first; if (first > 42 || IsNameAt(data, r.Pos)) return r.Pos; }
+        else if ((first & 0x80000000u) != 0)
+        {
+            try
+            {
+                if ((first & 0xFF) == 0xFF)
+                {
+                    Generator = r.Str(); FwlVersion = r.Int();
+                    if (!IsNameAt(data, r.Pos) && r.NumItems() == 2) { r.Str(); r.Str(); r.Str(); r.Int(); } // "preset" = text, "preset.version" = int
+                }
+                else { FwlVersion = r.Int(); Generator = new ZReader(r.ByteArray()).Str(); }
+                if (FwlVersion is > 0 and < 1000 && IsNameAt(data, r.Pos)) return r.Pos;
+            }
+            catch (InvalidDataException) { }
+        }
+        for (int p = 4; p < data.Length - 12; p++)
+        {
+            if (!IsNameAt(data, p, true)) continue;
+            Generator ??= "";
+            if (FwlVersion is >= 26 and <= 42) return p;
+            FwlVersion = Chunked ? 42 : 37;
+            for (int v = 0; v + 4 <= p; v++)
+                if (BitConverter.ToInt32(data, v) is >= 26 and <= 42 and var n) { FwlVersion = n; break; }
+            return p;
+        }
+        if (first < 1000) return 4; // normal header with an unusual seed
+        throw new InvalidDataException("Unknown world file format (world generator mod?)");
+    }
+
+    /// <summary>The seed number is the hash of the seed text, so a world name can be recognised without knowing what stands before it.</summary>
+    private static bool IsNameAt(byte[] data, int pos, bool needSeed = false)
+    {
+        try
+        {
+            var r = new ZReader(data, pos);
+            var name = r.Str(); var seed = r.Str();
+            if (name.Length is 0 or > 200 || needSeed && seed.Length == 0 || name.Any(char.IsControl) || seed.Any(char.IsControl)) return false;
+            return r.Int() == (seed.Length == 0 ? 0 : Hashing.Stable(seed));
+        }
+        catch (InvalidDataException) { return false; }
     }
 
     private void ReadDb2()
@@ -119,7 +182,7 @@ public sealed class WorldSave
     public byte[] MetaBytes()
     {
         var w = new ZWriter();
-        w.Int(FwlVersion).Str(Name).Str(SeedName).Int(Seed).Long(Uid);
+        w.Raw(FwlHead).Str(Name).Str(SeedName).Int(Seed).Long(Uid);
         if (FwlVersion >= 26) w.Int(WorldGenVersion);
         if (FwlVersion >= 30) w.Bool(NeedsDb);
         if (FwlVersion >= 32) w.StrList(StartingKeys);

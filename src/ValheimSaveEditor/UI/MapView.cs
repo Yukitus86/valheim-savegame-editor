@@ -32,6 +32,7 @@ public sealed class MapView : Grid
     private readonly Ellipse _brush = new() { Stroke = Brushes.White, StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 3, 3 }, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     private Point? _drag; private Point _dragStart; private bool _painting;
     public MapTool Tool = MapTool.Pan;
+    private bool _userView; private Point? _lastPaint;
     public int BrushRadius = 20; // map pixels
     public List<MapMarker> Markers = new();
     public float[] Heights; // optional (from cache) for teleport heights
@@ -79,7 +80,7 @@ public sealed class MapView : Grid
         Children.Add(_overlay);
         _overlay.Children.Add(_brush);
 
-        SizeChanged += (_, _) => { if (_scale.ScaleX == 1 && ActualWidth > 0) Fit(); else Layout(); };
+        SizeChanged += (_, _) => { if (!_userView && ActualWidth > 0) Fit(); else Layout(); };
         PreviewMouseWheel += (_, e) => { Zoom(e.Delta > 0 ? 1.25 : 0.8, e.GetPosition(this)); e.Handled = true; };
         MouseRightButtonDown += (_, e) => { _drag = e.GetPosition(this); _dragStart = _drag.Value; CaptureMouse(); };
         MouseRightButtonUp += (_, _) => { _drag = null; ReleaseMouseCapture(); };
@@ -87,7 +88,7 @@ public sealed class MapView : Grid
         {
             var pt = e.GetPosition(this);
             if (Tool == MapTool.Pan) { _drag = pt; _dragStart = pt; CaptureMouse(); return; }
-            if (Tool is MapTool.Reveal or MapTool.Hide) { _painting = true; CaptureMouse(); Paint(pt); return; }
+            if (Tool is MapTool.Reveal or MapTool.Hide) { _painting = true; _lastPaint = null; CaptureMouse(); Paint(pt); return; }
         };
         MouseLeftButtonUp += (_, e) =>
         {
@@ -95,7 +96,7 @@ public sealed class MapView : Grid
             bool click = _drag == null || (pt - _dragStart).Length < 4;
             if (_painting) { _painting = false; ReleaseMouseCapture(); Changed?.Invoke(); return; }
             _drag = null; ReleaseMouseCapture();
-            if (!click) return;
+            if (!click || !InsideMap(pt)) return;
             var w = ScreenToWorld(pt);
             if (Tool == MapTool.Pin) PinRequested?.Invoke(w);
             else if (Tool == MapTool.Teleport) TeleportRequested?.Invoke(w);
@@ -106,6 +107,7 @@ public sealed class MapView : Grid
             var pt = e.GetPosition(this);
             if (_drag is Point d && (e.LeftButton == MouseButtonState.Pressed || e.RightButton == MouseButtonState.Pressed))
             {
+                if (pt != d) _userView = true;
                 _move.X += pt.X - d.X; _move.Y += pt.Y - d.Y; _drag = pt; Layout();
             }
             if (Tool is MapTool.Reveal or MapTool.Hide)
@@ -124,6 +126,7 @@ public sealed class MapView : Grid
     public void Fit()
     {
         if (ActualWidth <= 0) return;
+        _userView = false; // keeps filling the view until the user zooms or pans
         double s = Math.Min(ActualWidth, ActualHeight) / _n;
         _scale.ScaleX = _scale.ScaleY = s;
         _move.X = (ActualWidth - _n * s) / 2; _move.Y = (ActualHeight - _n * s) / 2;
@@ -132,6 +135,7 @@ public sealed class MapView : Grid
 
     public void CenterOn(Vec3 w, double zoom = 0)
     {
+        _userView = true;
         if (zoom > 0) _scale.ScaleX = _scale.ScaleY = zoom;
         var (ix, iy) = WorldToImage(w);
         _move.X = ActualWidth / 2 - ix * _scale.ScaleX; _move.Y = ActualHeight / 2 - iy * _scale.ScaleY;
@@ -140,6 +144,7 @@ public sealed class MapView : Grid
 
     private void Zoom(double f, Point at)
     {
+        _userView = true;
         double ns = Math.Clamp(_scale.ScaleX * f, 0.15, 12);
         f = ns / _scale.ScaleX;
         _move.X = at.X - (at.X - _move.X) * f; _move.Y = at.Y - (at.Y - _move.Y) * f;
@@ -162,7 +167,23 @@ public sealed class MapView : Grid
         return Heights[py * _n + px];
     }
 
+    /// <summary>Paints from the last mouse position to this one, so fast strokes leave no gaps.</summary>
     private void Paint(Point screen)
+    {
+        var from = _lastPaint ?? screen; _lastPaint = screen;
+        double dx = screen.X - from.X, dy = screen.Y - from.Y, step = Math.Max(1, BrushRadius * _scale.ScaleX / 2);
+        int n = (int)(Math.Sqrt(dx * dx + dy * dy) / step);
+        for (int i = 1; i <= n; i++) PaintDot(new Point(from.X + dx * i / (n + 1), from.Y + dy * i / (n + 1)));
+        PaintDot(screen);
+    }
+
+    private bool InsideMap(Point p)
+    {
+        double ix = (p.X - _move.X) / _scale.ScaleX, iy = (p.Y - _move.Y) / _scale.ScaleY;
+        return ix >= 0 && iy >= 0 && ix < _n && iy < _n;
+    }
+
+    private void PaintDot(Point screen)
     {
         double ix = (screen.X - _move.X) / _scale.ScaleX, iy = (screen.Y - _move.Y) / _scale.ScaleY;
         int cx = (int)ix, cyImg = (int)iy, r = BrushRadius;

@@ -194,13 +194,21 @@ public static class MapRenderer
 {
     public sealed class MapImage { public int Size; public byte[] Bgra; public float[] Height; public int Seed; }
 
-    private static readonly Dictionary<string, MapImage> Cache = new();
+    private static readonly Dictionary<string, (DateTime Time, MapImage Img)> Cache = new();
+
+    /// <summary>World seed the cache in this folder belongs to.</summary>
+    public static int? SeedOf(string dir)
+    {
+        try { var b = File.ReadAllBytes(Path.Combine(dir, "cacheMinimapMeta")); return b.Length >= 4 ? BitConverter.ToInt32(b, 0) : null; }
+        catch { return null; }
+    }
 
     public static MapImage Load(string dir)
     {
         if (dir == null) return null;
+        var time = File.GetLastWriteTimeUtc(Path.Combine(dir, "cacheMinimapBiome"));
         lock (Cache)
-            if (Cache.TryGetValue(dir, out var c)) return c;
+            if (Cache.TryGetValue(dir, out var c) && c.Time == time) return c.Img;
         try
         {
             var biome = Compress.GUnzip(File.ReadAllBytes(Path.Combine(dir, "cacheMinimapBiome")));
@@ -225,7 +233,10 @@ public static class MapRenderer
                         float depth = Math.Clamp((water - hh) / 45f, 0, 1);
                         r = Lerp(0.20f, 0.05f, depth); g = Lerp(0.42f, 0.13f, depth); b = Lerp(0.55f, 0.25f, depth);
                         float ash = mask[si * 4 + 2] / 255f;
+                        float ox = x - size / 2f, oy = y - size / 2f; // outside the round world there is nothing
+                        float outside = Math.Clamp((MathF.Sqrt(ox * ox + oy * oy) * GameDb.MapPixelSize - 10500f) / 150f, 0, 1);
                         r = Lerp(r, 0.35f, ash * 0.7f); g = Lerp(g, 0.12f, ash * 0.7f); b = Lerp(b, 0.08f, ash * 0.7f);
+                        r = Lerp(r, 0.027f, outside); g = Lerp(g, 0.063f, outside); b = Lerp(b, 0.098f, outside);
                     }
                     else
                     {
@@ -244,7 +255,7 @@ public static class MapRenderer
                     img.Bgra[di] = B(b); img.Bgra[di + 1] = B(g); img.Bgra[di + 2] = B(r); img.Bgra[di + 3] = 255;
                 }
             }
-            lock (Cache) Cache[dir] = img;
+            lock (Cache) Cache[dir] = (time, img);
             return img;
         }
         catch { return null; }

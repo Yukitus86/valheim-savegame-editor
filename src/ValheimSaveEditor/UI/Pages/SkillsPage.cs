@@ -28,7 +28,7 @@ public sealed class SkillsPage : PageBase
         var hero = Ui.Card(Ui.Split(
             Ui.Row(Ui.Ring(total / max, 96, Ui.PurpleC, Ui.Display((total / max).ToString("P0", Loc.Cur), 17).HA(HorizontalAlignment.Center)).M(0, 0, 22, 0),
                    Ui.Stack(Ui.Mute(Loc.T("GESAMTFORTSCHRITT", "TOTAL PROGRESS"), 10.5), Ui.Display(Loc.N(total) + " / " + Loc.N(max), 26, Ui.B(Ui.PurpleC)),
-                            Ui.Dim(p.Skills.Count(x => x.Level >= 100) + Loc.T(" gemeistert  ·  Beim Tod verliert man im Spiel einen Teil.", " mastered  ·  Dying costs part of it in the game."), 12.5).M(0, 4, 0, 0))),
+                            Ui.Dim(p.Skills.Count(x => x.Level >= 100) + Loc.T(" gemeistert  ·  Beim Tod verliert man im Spiel einen Teil.", " mastered  ·  Dying costs part of it in the game."), 12.5, true).M(0, 4, 0, 0))),
             presets), new Thickness(22), Ui.PurpleC);
         root.Children.Add(hero);
 

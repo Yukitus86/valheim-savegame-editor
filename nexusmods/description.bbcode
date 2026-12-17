@@ -1,4 +1,4 @@
-[center][size=6][b][color=#f5a524]Valheim Save Editor 1.3.1[/color][/b][/size]
+[center][size=6][b][color=#f5a524]Valheim Save Editor 1.4[/color][/b][/size]
 [size=3][color=#9ca3af]Character · Inventory · Skills · Map · Bosses · World modifiers · Chests · Portals · Tamed animals
 Free · Windows & Linux / Steam Deck · No mod loader needed · English / Deutsch / Русский[/color][/size][/center]
 
@@ -14,7 +14,18 @@ Have a look at the pictures in the [b]Images[/b] tab.
 
 [line]
 
-[size=5][b][color=#fcd34d]✦ New in 1.3[/color][/b][/size]
+[size=5][b][color=#fcd34d]✦ New in 1.4[/color][/b][/size]
+
+[list]
+[*]Worlds made with [b]Riverheim / Worldhalla[/b] are read correctly – world name, real map with terrain and boss positions instead of "Unknown world" and a blue map. The generator's data in the world file is kept when saving
+[*][b]Layout pass[/b] over every page in English, German and Russian, from the smallest window to maximized: no more cut-off texts and buttons
+[*][b]Map:[/b] fills the view when maximized, brush strokes without gaps, pin list updates right away
+[*][b]Fix:[/b] restoring a world backup now also works after you played on; the current state is backed up first
+[*]Readable names for treasure chests, all statistics in German, beard / hair of new characters shown correctly
+[*]Reported by megapatato – thanks!
+[/list]
+
+[size=4][b][color=#fcd34d]1.3[/color][/b][/size]
 
 [list]
 [*][b]Mod items:[/b] items added by mods no longer show up as "Unknown item" – the editor searches your installed mods (BepInEx plugin folder of the game / Vortex, r2modman, Thunderstore Mod Manager, Gale) and shows the item's [b]name and the mod it comes from[/b]. Mods somewhere else? [i]Choose mod folder…[/i] on the item.
@@ -28,7 +39,7 @@ Have a look at the pictures in the [b]Images[/b] tab.
 [list]
 [*][b]Custom data viewer[/b] for mod authors: Character → Expert → Custom data (and item custom data in the inventory). Each entry shows its type and size; the [b]eye[/b] button opens a large viewer that pretty-prints JSON and decodes Base64 (also gzip / zlib packed)
 [*]Switch to [i]Raw value[/i] to edit it, [i]Copy[/i] to grab it, [b]Export[/b] saves all entries (raw + decoded) as one .json
-[*]Suggested by megapatato – thanks! Older versions stay available under Old files.
+[*]Suggested by megapatato – thanks!
 [*][b]1.2.1:[/b] adding a custom data entry no longer jumps to the top of the page; labelled key / value fields
 [/list]
 
