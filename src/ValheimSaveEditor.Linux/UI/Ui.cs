@@ -454,10 +454,10 @@ public static class Ui
 
     public static Control Pips(int level, int max, Color accent, Action<int> set)
     {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand) };
+        double w = max <= 1 ? 26 : max <= 5 ? 20 : max <= 8 ? 15 : 11;
+        var panel = new WrapPanel { MaxWidth = 10 * (w + 3) + 1, VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand) }; // ten per row
         var pills = new List<Border>();
         int cur = level;
-        double w = max <= 1 ? 26 : max <= 5 ? 20 : max <= 8 ? 15 : 11;
         void Paint(int upto, bool hover)
         {
             for (int i = 0; i < pills.Count; i++)
@@ -537,6 +537,28 @@ public static class Ui
                 Stroke = Grad(Color.FromRgb((byte)Math.Min(255, c.R + 40), (byte)Math.Min(255, c.G + 40), (byte)Math.Min(255, c.B + 40)), c, 45),
                 StrokeThickness = 8, StrokeLineCap = PenLineCap.Round,
             });
+        }
+        if (center != null) g.Children.Add(center);
+        return g;
+    }
+
+    /// <summary>Donut chart: one arc per part, small gaps between them, the tip on hover.</summary>
+    public static Control Donut(IReadOnlyList<(double Value, Color Color, string Tip)> parts, double size, double thick, Control center)
+    {
+        var g = new Grid { Width = size, Height = size };
+        double sum = parts.Sum(p => p.Value), r = (size - thick) / 2, c = size / 2, gap = parts.Count > 1 ? 2 / r : 0, at = 0;
+        Point On(double a) => new(c + r * Math.Sin(a), c - r * Math.Cos(a));
+        foreach (var (value, color, tip) in parts)
+        {
+            double sweep = value / sum * 2 * Math.PI, a = at + gap / 2, b = Math.Max(a + 0.01, at + sweep - gap / 2);
+            at += sweep;
+            b = Math.Min(b, a + 2 * Math.PI - 0.0005); // a full circle needs two different end points
+            var fig = new PathFigure { StartPoint = On(a), IsClosed = false, IsFilled = false };
+            fig.Segments!.Add(new ArcSegment { Point = On(b), Size = new Size(r, r), IsLargeArc = b - a > Math.PI, SweepDirection = SweepDirection.Clockwise });
+            var geo = new PathGeometry(); geo.Figures!.Add(fig);
+            var arc = new Avalonia.Controls.Shapes.Path { Data = geo, Stroke = B(color), StrokeThickness = thick };
+            OnHover(arc, () => arc.Opacity = 0.75, () => arc.Opacity = 1);
+            g.Children.Add(arc.Tip(tip));
         }
         if (center != null) g.Children.Add(center);
         return g;

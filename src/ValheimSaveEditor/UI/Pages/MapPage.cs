@@ -22,6 +22,17 @@ public sealed class MapPage : PageBase
     private static (double, double, double)? _viewState;
     private static int _pinRows = 50;
 
+    private static MapLayer _focus; private static bool _goto; // a place of another page ("show on the map")
+    /// <summary>Opens the map at this place and marks it.</summary>
+    public static void Show(Session s, Vec3 pos, string name)
+    {
+        _focus = new MapLayer { Id = "focus", Group = "position", Glyph = "@target", Name = Loc.T("Gesuchter Ort", "Selected place"), Color = Ui.PinkC, DefaultOn = true };
+        _focus.On = true;
+        _focus.Markers.Add(new MapMarker { Pos = pos, Glyph = "@target", Label = name, Color = Ui.PinkC, Big = true, Over = true });
+        _goto = true; _remote = null; _search = "";
+        s.Go<MapPage>();
+    }
+
     private static bool _shotZoom;
     public static void PrepareShot()
     {
@@ -33,11 +44,12 @@ public sealed class MapPage : PageBase
     {
         var c = s.Char;
         var root = new StackPanel();
+        OwnHeader = false;
         if (c.Worlds.Count == 0) { root.Children.Add(Ui.Card(Ui.Dim(Loc.T("Dieser Charakter hat noch keine Welt betreten.", "This character has not entered any world yet."), 13))); return root; }
 
         // The map shows the world chosen at the top. Server worlds have no file on this PC, so they are offered in the side panel.
         var key = (s.CharEntry?.Path, s.World?.Uid ?? 0);
-        if (key != _for) { _for = key; _remote = null; _pinRows = 50; }
+        if (key != _for) { _for = key; _remote = null; _pinRows = 50; if (!_goto) _focus = null; }
         var remote = c.Worlds.Where(w => w.Uid != s.World?.Uid && !s.KnownWorldEntries.ContainsKey(w.Uid)).ToList();
         var local = s.World != null ? c.WorldByUid(s.World.Uid) : null;
         var wd = (_remote is long r ? remote.FirstOrDefault(w => w.Uid == r) : null) ?? local ?? (s.World == null ? remote.FirstOrDefault() : null);
@@ -60,10 +72,16 @@ public sealed class MapPage : PageBase
         var img = ws != null ? MapRenderer.Load(SavePaths.MinimapCacheDir(ws)) : null;
 
         var view = new MapView(map, img) { Height = 660, Tool = _tool, BrushRadius = _radius };
-        Ui.FillHeight(view, 60, 520); // grows with the window (maximized / large screens)
+        Ui.FillHeight(view, 33, 340); // down to the page margin: card padding and borders
         if (_viewUid != wd.Uid) { _viewUid = wd.Uid; _viewState = null; }
         if (_shotZoom) { _shotZoom = false; var home = wd.Home; view.Loaded += (_, _) => Ui.Post(() => view.CenterOn(new Vec3(home.X + 250, 0, home.Z - 150), 1.05)); }
-        else view.StartView = _viewState;
+        else
+        {
+            if (_goto && _focus != null) { var (ix, iy) = view.WorldToImage(_focus.Markers[0].Pos); _viewState = (2, ix, iy); }
+            view.StartView = _viewState;
+        }
+        _goto = false;
+        List<MapLayer> Positions() { var l = MapLayers.ForPositions(wd); if (_focus != null && ws != null) l.Add(_focus); return l; }
         bool ready = false;
         view.Loaded += (_, _) => Ui.Post(() => ready = true);
         view.ViewChanged += () => { if (ready) _viewState = view.ViewState; };
@@ -91,7 +109,7 @@ public sealed class MapPage : PageBase
                 foreach (var l in worldLayers.Where(l => l.Group == "world" && l.On)) view.Markers.AddRange(l.Markers);
                 if (worldLayers.FirstOrDefault(l => l.Id == MapLayers.LinksId)?.On == true) view.Links = links;
             }
-            foreach (var l in MapLayers.ForPositions(wd).Where(l => l.On)) view.Markers.AddRange(l.Markers);
+            foreach (var l in Positions().Where(l => l.On)) view.Markers.AddRange(l.Markers);
             view.Layout();
         }
         void PinsChanged() { pinLayers = MapLayers.ForPins(map); BuildMarkers(); BuildSide(); }
@@ -131,7 +149,7 @@ public sealed class MapPage : PageBase
         void LayersTab()
         {
             Group(Loc.T("DEINE MARKIERUNGEN", "YOUR PINS"), pinLayers, null);
-            Group(Loc.T("DEINE POSITIONEN", "YOUR POSITIONS"), MapLayers.ForPositions(wd), null);
+            Group(Loc.T("DEINE POSITIONEN", "YOUR POSITIONS"), Positions(), null);
             if (ws == null) { body.Children.Add(Ui.Mute(Loc.T("Welt nicht auf diesem PC – Portale, Bosse und Dungeons sind unbekannt.", "World not on this PC – portals, bosses and dungeons are unknown."), 11, true)); return; }
             Group(Loc.T("GEBAUT & BESITZ", "BUILT & OWNED"), worldLayers.Where(l => l.Group == "world"), null);
             Group(Loc.T("BOSSE & HÄNDLER", "BOSSES & TRADERS"), worldLayers.Where(l => l.Group == "place"), null);
@@ -252,17 +270,24 @@ public sealed class MapPage : PageBase
 
         // the side panel scrolls on its own, so the map stays in view
         var scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 600 };
-        view.SizeChanged += (_, e) => scroll.MaxHeight = Math.Max(320, e.NewSize.Height - (chooser == null ? 20 : 90));
+        view.SizeChanged += (_, e) => scroll.MaxHeight = Math.Max(230, e.NewSize.Height - (chooser == null ? 30 : 100));
         var side = Ui.Stack(chooser,
             Ui.Field(Loc.T("Auf der Karte suchen", "Search the map"), Ui.Row(Ui.Icon("@search", 14, Ui.R("Neon")).M(2, 0, 9, 0), search, Ui.Ghost("", () => search.Text = "", "@x", Loc.T("Suche leeren", "Clear search")))),
             scroll);
 
         var fit = Ui.Btn(Loc.T("Einpassen", "Fit"), () => view.Fit(), "@target"); fit.VerticalAlignment = VerticalAlignment.Top;
-        var mapCard = Ui.Card(Ui.Stack(Ui.Split(tools, fit), new Border
+        // title and help sit in the toolbar, so the map gets the whole window; they give way when it is narrow
+        var title = Ui.Row(Ui.IconTile(Glyph, Ui.AccentC, 34, 15).M(0, 0, 11, 0), Ui.Display(Title.ToUpper(Loc.Cur), 21)).M(2, 0, 18, 0);
+        var help = Ui.Mute(Loc.T("Mausrad = Zoom  ·  rechte Maustaste = verschieben", "Mouse wheel = zoom  ·  right mouse button = pan"), 11.5).M(12, 0, 14, 0);
+        help.VerticalAlignment = VerticalAlignment.Center;
+        title.Tip(help.Text); Ui.Show(title, false); Ui.Show(help, false);
+        var mapCard = Ui.Card(Ui.Stack(Ui.Columns((title, 0), (tools, 1), (help, 0), (fit, 0)), img == null ? Ui.Mute(NoMapReason(s, ws), 11, true).M(2, 8, 0, 0) : null, new Border
         {
             Child = view, CornerRadius = new CornerRadius(6), ClipToBounds = true, Margin = new Thickness(0, 12, 0, 0), BorderBrush = Ui.B(Ui.Hex("#22324A")), BorderThickness = new Thickness(1),
-        }, img == null ? Ui.Mute(NoMapReason(s, ws), 11, true).M(2, 8, 0, 0) : null), new Thickness(14));
+        }), new Thickness(14));
+        mapCard.SizeChanged += (_, e) => { Ui.Show(title, e.NewSize.Width > 800); Ui.Show(help, e.NewSize.Width > 1120); };
         root.Children.Add(Ui.Columns((mapCard, 1), (new Border { Width = 14 }, 0), (Ui.Card(side, new Thickness(18)).W(350), 0)));
+        OwnHeader = true;
         return root;
     }
 

@@ -317,13 +317,15 @@ public sealed class MainWindow : Window, Ui.IHost
 
         Control body;
         bool missing = (p.Needs == 0 && _s.Char?.Player == null) || (p.Needs == 1 && _s.World == null);
+        bool own = false;
         if (missing) body = EmptyState(p.Needs == 1);
         else
         {
-            try { body = p.Build(_s); }
+            try { body = p.Build(_s); own = p.OwnHeader; }
             catch (Exception ex) { body = Ui.Card(Ui.Stack(Ui.Text(Loc.T("Diese Seite konnte nicht aufgebaut werden.", "This page could not be built."), 14, Ui.R("Danger")), Ui.Mute(ex.ToString(), 11, true))); }
         }
-        var root = Ui.Stack(header, body);
+        var root = Ui.Stack(own ? null : header, body);
+        _pageHost.Margin = own ? new Thickness(16, 14, 16, 14) : new Thickness(32, 24, 32, 40);
         _pageHost.Content = root;
         // Lay out and scroll before the next picture is drawn: otherwise the top of the page flashes up after every click.
         _scroll.UpdateLayout();
@@ -617,6 +619,12 @@ public sealed class MainWindow : Window, Ui.IHost
         var want = only?.Split(',').Select(int.Parse).ToHashSet();
         var startLang = Loc.Current;
         if (_s.Char?.Player is { } demoP && Environment.GetCommandLineArgs().Contains("--demo")) { CustomDataView.AddDemoSamples(demoP.CustomData); await AddDemoModItems(demoP); }
+        void Snap(string file)
+        {
+            using var rtb = new RenderTargetBitmap(new PixelSize((int)Bounds.Width, (int)Bounds.Height), new Vector(96, 96));
+            rtb.Render(this);
+            rtb.Save(Path.Combine(dir, file));
+        }
         foreach (var lang in new[] { Lang.En, Lang.De, Lang.Ru })
         {
             Loc.Set(lang);
@@ -634,13 +642,10 @@ public sealed class MainWindow : Window, Ui.IHost
                     double max = Math.Max(0, _scroll.Extent.Height - _scroll.Viewport.Height);
                     _scroll.Offset = new Vector(0, max * scroll);
                     await Task.Delay(400);
-                    var size = new PixelSize((int)Bounds.Width, (int)Bounds.Height);
-                    using var rtb = new RenderTargetBitmap(size, new Vector(96, 96));
-                    rtb.Render(this);
-                    rtb.Save(Path.Combine(dir, $"linux_{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png"));
+                    Snap($"linux_{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png");
                     if (max < 10) break;
                 }
-                // the other tabs of this page: audit only
+                // the other tabs of this page
                 var tabField = _pages[i].GetType().GetField("_tab", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
                 if (want != null && tabField?.FieldType == typeof(int))
                 {
@@ -651,6 +656,7 @@ public sealed class MainWindow : Window, Ui.IHost
                         try { ShowPage(_pages[i], false); } catch { break; }
                         await Task.Delay(500);
                         Audit(dir, $"linux_{Loc.Code}_{_pages[i].GetType().Name}#{t}", this);
+                        Snap($"linux_{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_tab{t}.png");
                     }
                     tabField.SetValue(null, first);
                 }

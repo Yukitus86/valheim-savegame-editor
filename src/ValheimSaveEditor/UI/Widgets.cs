@@ -41,10 +41,90 @@ public static class Widgets
 
     public static Color QualityColor(int q) => q switch { <= 1 => Ui.Hex("#9AA8BE"), 2 => Ui.LeafC, 3 => Ui.InfoC, 4 => Ui.PurpleC, _ => Ui.GoldC };
 
+    /// <summary>Level of an item as pills plus a number: the Forge of Potential goes beyond the normal maximum.
+    /// An item in perfect condition stays so, a worn one keeps its durability.</summary>
+    public static FrameworkElement LevelEditor(Item it, Action done)
+    {
+        void set(int level)
+        {
+            if (it.Info is { UseDurability: 1 } gi)
+            {
+                float max = gi.DurabilityAt(level);
+                it.Durability = it.Durability >= gi.DurabilityAt(it.Quality) ? max : Math.Min(it.Durability, max);
+            }
+            it.Quality = level; done();
+        }
+        int shown = Math.Min(20, Math.Max(it.Info?.MaxQuality ?? 1, it.Quality));
+        return Ui.Row(Ui.Pips(it.Quality, shown, QualityColor(it.Quality), v => set(Math.Max(1, v))).M(0, 0, 9, 0),
+            Ui.Num(it.Quality, v => set((int)v), 1, Math.Max(100, it.Quality), 0, 58));
+    }
+
+    /// <summary>Colour of a value from 0 to 1: blue, green, orange, gold without steps in between.</summary>
+    public static Color ScaleColor(double t)
+    {
+        var stops = new[] { (0.0, Ui.InfoC), (0.4, Ui.LeafC), (0.75, Ui.AccentC), (1.0, Ui.GoldC) };
+        t = Math.Clamp(t, 0, 1);
+        int i = 1; while (i < stops.Length - 1 && t > stops[i].Item1) i++;
+        var (a, ca) = stops[i - 1]; var (b, cb) = stops[i];
+        double k = (t - a) / (b - a);
+        byte Mix(byte x, byte y) => (byte)Math.Round(x + (y - x) * k);
+        return Color.FromArgb(255, Mix(ca.R, cb.R), Mix(ca.G, cb.G), Mix(ca.B, cb.B));
+    }
+
+    // checked for colour-blind readers on the dark cards; the order matters (neighbours must differ)
+    private static readonly Color[] PieColors = new[] { "#338CED", "#E76624", "#00A888", "#D28E05", "#E24D8B", "#0AAC23", "#9887EF", "#EB6263" }.Select(Ui.Hex).ToArray();
+
+    /// <summary>Donut chart with a legend. At most eight parts, smaller ones are added up as “Other”. Null when there is nothing to show.</summary>
+    public static FrameworkElement PieCard(string title, string sub, IEnumerable<(string Name, double Value)> data, bool sort = true)
+    {
+        var all = data.Select((d, i) => (d.Name, d.Value, Color: PieColors[i % PieColors.Length])).Where(d => d.Value > 0).ToList();
+        if (all.Count == 0) return null;
+        if (sort)
+        {
+            var big = all.OrderByDescending(d => d.Value).ToList();
+            int keep = big.Count > 8 ? 7 : big.Count;
+            all = big.Take(keep).Select((d, i) => (d.Name, d.Value, PieColors[i])).ToList();
+            if (big.Count > keep) all.Add((Loc.F("Andere ({0})", "Other ({0})", big.Count - keep), big.Skip(keep).Sum(d => d.Value), Ui.Hex("#66748C")));
+        }
+        double sum = all.Sum(d => d.Value);
+        string Pct(double v) => (v / sum).ToString(v / sum < 0.1 ? "P1" : "P0", Loc.Cur);
+        var middle = Ui.Stack(Ui.Display(Loc.N(sum), 24).HA(HorizontalAlignment.Center), Ui.Mute(Loc.T("gesamt", "total"), 11).HA(HorizontalAlignment.Center));
+        middle.VerticalAlignment = VerticalAlignment.Center; middle.IsHitTestVisible = false;
+        var donut = Ui.Donut(all.Select(d => (d.Value, d.Color, $"{d.Name}: {Loc.N(d.Value)}  ·  {Pct(d.Value)}")).ToList(), 168, 26, middle);
+        donut.VerticalAlignment = VerticalAlignment.Center;
+        var legend = new List<UIElement>();
+        foreach (var d in all)
+            legend.Add(Ui.Split(Ui.Row(new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(3), Background = Ui.B(d.Color), Margin = new Thickness(0, 0, 9, 0) }, Ui.Text(d.Name, 12.5, null, null, true)),
+                Ui.Row(Ui.Text(Loc.N(d.Value), 12.5, null, FontWeights.SemiBold), Ui.Mute(Pct(d.Value), 11.5).M(10, 0, 0, 0))).M(0, 4, 18, 4));
+        var right = Ui.Stack(Ui.Text(title, 15, null, FontWeights.SemiBold), sub == null ? null : Ui.Mute(sub, 11.5, true).M(0, 2, 0, 0), Grid(230, legend.ToArray()).M(0, 10, 0, 0));
+        right.VerticalAlignment = VerticalAlignment.Center;
+        return Ui.Card(Ui.Columns((donut.M(4, 2, 28, 2), 0), (right, 1)), new Thickness(18, 16, 18, 16));
+    }
+
+    /// <summary>Number tile that also selects a tab.</summary>
+    public static Border TabTile(string glyph, string label, string value, Color c, bool on, Action click)
+    {
+        var card = Ui.Card(Ui.Row(Ui.IconTile(glyph, c, 34, 14).M(0, 0, 11, 0), Ui.Stack(Ui.Mute(label.ToUpper(Loc.Cur), 10.5), Ui.Display(value, 18, Ui.B(c)).M(0, 2, 0, 0))), new Thickness(13, 11, 13, 11), on ? c : null);
+        if (on) card.Background = Ui.B(c, 38);
+        else Ui.OnHover(card, () => card.Opacity = 0.8, () => card.Opacity = 1);
+        Ui.OnClick(card, click);
+        return card.Hand();
+    }
+
+    /// <summary>Small icon button that fits into a line of text.</summary>
+    public static Border MiniBtn(string glyph, string tip, Action click)
+    {
+        var b = new Border { Child = Ui.Icon(glyph, 12, Ui.R("Neon")), Padding = new Thickness(6, 5, 6, 5), CornerRadius = new CornerRadius(5), Background = Ui.B(Ui.NeonC, 18), Margin = new Thickness(5, 0, 0, 0) };
+        Ui.OnHover(b, () => b.Background = Ui.B(Ui.NeonC, 60), () => b.Background = Ui.B(Ui.NeonC, 18));
+        Ui.OnClick(b, click);
+        return b.Hand().Tip(tip);
+    }
+
     /// <summary>Inventory slot: icon, stack, quality, durability bar, equipped glow.</summary>
     public static Border Slot(Item it, double size, bool selected, bool hover = false)
     {
-        var g = new Grid { Width = size - 2, Height = size - 2 }; // inside the 1 px border
+        double inner = size - (selected ? 4 : 2); // inside the border
+        var g = new Grid { Width = inner, Height = inner };
         if (it != null)
         {
             var gi = it.Info;

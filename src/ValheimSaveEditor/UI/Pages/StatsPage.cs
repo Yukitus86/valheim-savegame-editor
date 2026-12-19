@@ -48,18 +48,41 @@ public sealed class StatsPage : PageBase
             ? Enumerable.Range(0, names.Length).Where(i => Groups[_tab].Match(names[i]) && FirstGroup(names[i]) == _tab)
             : Enumerable.Range(0, names.Length).Where(i => FirstGroup(names[i]) < 0);
         var g = _tab < Groups.Length ? Groups[_tab] : ("", "", "@dice", Ui.PurpleC, (Func<string, bool>)null);
+        var pie = new ContentControl(); // redrawn when a number changes
+        void Pie() => pie.Content = (_tab == 0 ? PowersPie(st) : _tab == 1 ? DeathsPie(st) : null)?.M(0, 0, 0, 14);
+        Pie();
+        root.Children.Add(pie);
         var rows = new List<UIElement>();
         foreach (var i in ids)
         {
             int id = i;
             string n = names[id];
             var hint = Ui.Mute(Hint(n, st[id]), 11);
-            var num = Ui.Num(st[id], v => { foreach (var b in c.Stats.Take(2)) b.Values[id] = (float)v; hint.Text = Hint(n, v); s.Changed(); }, 0, 1e9, n.StartsWith("Distance") ? 1 : 0, 130);
+            var num = Ui.Num(st[id], v => { foreach (var b in c.Stats.Take(2)) b.Values[id] = (float)v; hint.Text = Hint(n, v); s.Changed(); Pie(); }, 0, 1e9, n.StartsWith("Distance") ? 1 : 0, 130);
             rows.Add(Ui.Card(Ui.Split(Ui.Row(Ui.Icon(g.Item3, 14, Ui.B(g.Item4)).M(0, 0, 10, 0), Ui.Stack(Ui.Text(Label(n), 13, null, null, true), hint.Text.Length > 0 ? hint : null)), num), new Thickness(14, 10, 14, 10)));
         }
         root.Children.Add(Widgets.Grid(340, rows.ToArray()));
         root.Children.Add(Ui.Mute(Loc.T("Änderungen gelten für die Gesamtwerte (Spalte „Gesamt“ des Spiels). Erfolge werden nicht nachträglich vergeben.", "Edits apply to the overall totals. Achievements are not granted retroactively."), 11.5, true).M(2, 12, 0, 0));
         return root;
+    }
+
+    // in the order of the bosses
+    private static readonly (StatId Id, string Boss)[] Powers =
+    {
+        (StatId.UsePowerEikthyr, "$enemy_eikthyr"), (StatId.UsePowerElder, "$enemy_gdking"), (StatId.UsePowerBonemass, "$enemy_bonemass"), (StatId.UsePowerModer, "$enemy_dragon"),
+        (StatId.UsePowerYagluth, "$enemy_goblinking"), (StatId.UsePowerQueen, "$enemy_seekerqueen"), (StatId.UsePowerAshlands, "$enemy_fader"), (StatId.UsePowerDeepNorth, "$enemy_frozenking"),
+    };
+
+    private static FrameworkElement PowersPie(float[] st) => Widgets.PieCard(Loc.T("Benutzte Kräfte", "Powers used"), Loc.T("Wie oft du jede Wächterkraft eingesetzt hast.", "How often you used each guardian power."),
+        Powers.Select(p => (GameDb.Text(p.Boss), (double)st[(int)p.Id])), false);
+
+    private static FrameworkElement DeathsPie(float[] st)
+    {
+        var names = Enum.GetNames<StatId>();
+        // "by tree" is counted a second time per kind of tree
+        var causes = Enumerable.Range(0, names.Length).Where(i => names[i].StartsWith("DeathBy") && !names[i].StartsWith("DeathByTreeTier"));
+        return Widgets.PieCard(Loc.T("Todesursachen", "Causes of death"), Loc.T("Valheim merkt sich nur die Art des Todes, nicht welche Kreatur es war.", "Valheim only remembers the kind of death, not which creature it was."),
+            causes.Select(i => (Loc.Code == "en" ? Split(names[i][7..]) : Label(names[i]), (double)st[i])));
     }
 
     private static int FirstGroup(string n)
@@ -135,25 +158,51 @@ public sealed class StatsPage : PageBase
 
     private static string Split(string n) => Regex.Replace(n, "(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ");
 
+    // creatures whose trophy has another name, or that borrow the picture of a close relative
+    private static readonly Dictionary<string, string> Trophy = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["drake"] = "Hatchling", ["troll"] = "ForestTroll", ["summonedtroll"] = "ForestTroll", ["trollfrost"] = "FrostTroll", ["fenringcultist"] = "Cultist", ["fenringcultist_hildir"] = "Cultist_Hildir",
+        ["blobelite"] = "Blob", ["blobtar"] = "Growth", ["blobfrost"] = "Blob_Frost", ["bloblava"] = "Blob_Lava", ["blobmork"] = "Blob_Morkhalla", ["blobmorkmini"] = "Blob_Morkhalla",
+        ["unbjorn"] = "BjornUndead", ["stonegolem"] = "SGolem", ["greyling"] = "Greydwarf", ["babyseeker"] = "Seeker", ["dvergr_mage"] = "Dvergr", ["dvergr_deepnorth"] = "Dvergr",
+        ["gdking"] = "TheElder", ["dragon"] = "DragonQueen", ["boarpiggy"] = "Boar", ["loxcalf"] = "Lox", ["wolfcub"] = "Wolf", ["moosecalf"] = "Moose", ["seal_baby"] = "Seal", ["asksvin_hatchling"] = "Asksvin",
+        ["charred_melee_Fader"] = "CharredMelee", ["charred_melee_Dyrnwyn"] = "CharredMelee", ["charred_twitcher"] = "CharredMelee", ["charred_twitcher_summoned"] = "CharredMelee",
+        ["ghost_void"] = "Ghost", ["gemgoblin"] = "Goblin", ["goblin_deepnorth"] = "Goblin", ["goblin_hildir"] = "GoblinBruteBrosShaman", ["goblinbrute_hildir"] = "GoblinBruteBrosBrute", ["goblinbrute_hildircombined"] = "GoblinBruteBrosBrute",
+        ["skeleton_summoned"] = "Skeleton", ["skeletonfire"] = "SkeletonHildir", ["elakingmole"] = "Mole", ["root"] = "TheElder", ["summonedroot"] = "TheElder",
+        ["aspect_eikthyr"] = "Eikthyr", ["aspect_gdking"] = "TheElder", ["aspect_bonemass"] = "Bonemass", ["aspect_dragon"] = "DragonQueen", ["aspect_goblinking"] = "GoblinKing", ["aspect_seekerqueen"] = "SeekerQueen", ["aspect_fader"] = "Fader",
+    };
+
+    /// <summary>Picture for an enemy token like "$enemy_drake", or null.</summary>
+    private static string CreatureIcon(string token)
+    {
+        var key = token.TrimStart('$');
+        if (key.StartsWith("enemy_")) key = key[6..];
+        if (key.StartsWith("frozenking")) return "frozenkingdrop";
+        var name = "Trophy" + (Trophy.TryGetValue(key, out var t) ? t : key).Replace("_", "");
+        return GameDb.Items.FirstOrDefault(i => i.Type == 13 && i.Prefab.Replace("_", "").Equals(name, StringComparison.OrdinalIgnoreCase))?.Icon;
+    }
+
     private static UIElement Kills(Session s)
     {
         var c = s.Char; var list = c.Stats[0].Enemy[0];
         if (list.Count == 0) return Ui.Card(Ui.Dim(Loc.T("Noch keine Kreatur besiegt.", "No creature slain yet."), 13));
         double max = list.Max(k => k.Value);
+        var pie = new ContentControl();
+        void Pie() => pie.Content = Widgets.PieCard(Loc.T("Deine häufigsten Opfer", "Your favourite prey"), null, list.Select(k => (GameDb.Text(k.Key), (double)k.Value)))?.M(0, 0, 0, 14);
+        Pie();
         var rows = new List<UIElement>();
         foreach (var kv in list.OrderByDescending(k => k.Value).ToList())
         {
             var key = kv.Key;
-            var trophy = GameDb.Items.FirstOrDefault(i => i.Type == 13 && i.Prefab.Equals("Trophy" + GameDb.Pretty(key.TrimStart('$')).Replace(" ", ""), StringComparison.OrdinalIgnoreCase));
+            var icon = CreatureIcon(key);
             var bar = Ui.Bar(kv.Value, max, Ui.R("AccentGrad"), 5);
             var num = Ui.Num(kv.Value, v =>
             {
                 int i = list.FindIndex(x => x.Key == key);
                 if (i >= 0) list[i] = new(key, (float)v);
-                bar.Value = v; s.Changed();
+                bar.Value = v; s.Changed(); Pie();
             }, 0, 1e7, 0, 100);
-            rows.Add(Ui.Card(Ui.Stack(Ui.Split(Ui.Row((trophy != null ? Widgets.ItemIcon(trophy, 34) : Ui.Icon("@skull", 16, Ui.R("TextDim"))).M(0, 0, 10, 0), Ui.Text(GameDb.Text(key), 13.5)), num), bar.M(0, 8, 0, 0)), new Thickness(14, 10, 14, 12)));
+            rows.Add(Ui.Card(Ui.Stack(Ui.Split(Ui.Row((icon != null ? Widgets.SpriteIcon(icon, 34, "@skull") : Ui.Icon("@skull", 16, Ui.R("TextDim"))).M(0, 0, 10, 0), Ui.Text(GameDb.Text(key), 13.5, null, null, true)), num), bar.M(0, 8, 0, 0)), new Thickness(14, 10, 14, 12)));
         }
-        return Widgets.Grid(320, rows.ToArray());
+        return Ui.Stack(pie, Widgets.Grid(320, rows.ToArray()));
     }
 }

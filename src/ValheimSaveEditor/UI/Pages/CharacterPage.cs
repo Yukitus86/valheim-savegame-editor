@@ -101,7 +101,8 @@ public sealed class CharacterPage : PageBase
 
         // ================= guardian power =================
         root.Children.Add(Ui.Section(Loc.T("Wächterkraft", "Guardian power"), Loc.T("Die Kraft, die du am Opferstein gewählt hast.", "The power you chose at the sacrificial stones.")));
-        var gps = GameDb.D.Effects.Where(e => e.Id.StartsWith("GP_")).ToList();
+        var order = new[] { "GP_Eikthyr", "GP_TheElder", "GP_Bonemass", "GP_Moder", "GP_Yagluth", "GP_Queen", "GP_Fader" }; // as you meet the bosses in the game
+        var gps = GameDb.D.Effects.Where(e => e.Id.StartsWith("GP_")).OrderBy(e => (Array.IndexOf(order, e.Id) + 100) % 100).ToList(); // unknown ones last
         var gpPanel = new WrapPanel();
         void AddGp(string id, string name, FrameworkElement icon)
         {

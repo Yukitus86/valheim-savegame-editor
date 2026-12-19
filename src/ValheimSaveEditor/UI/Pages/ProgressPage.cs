@@ -9,9 +9,10 @@ public sealed class ProgressPage : PageBase
 {
     public override string Glyph => "@book";
     public override string Title => Loc.T("Entdeckungen", "Discoveries");
-    public override string Subtitle => Loc.T("Trophäen, bekannte Rezepte, Bauteile, Handwerksstationen und Biome – anklicken zum Umschalten.", "Trophies, known recipes, build pieces, crafting stations and biomes – click to toggle.");
+    public override string Subtitle => Loc.T("Trophäen, Rezepte, Bauteile, Gegenstände, Handwerksstationen und Biome – anklicken zum Umschalten.", "Trophies, recipes, build pieces, items, crafting stations and biomes – click to toggle.");
 
     private static int _tab;
+    private const int AnyCategory = 100; // "repair" and "remove": tools of the build menu, nothing to unlock
 
     public override UIElement Build(Session s)
     {
@@ -19,27 +20,27 @@ public sealed class ProgressPage : PageBase
         var root = new StackPanel();
         var known = new HashSet<string>(p.KnownRecipes);
         var recipeItems = GameDb.D.Recipes.Select(r => GameDb.ItemByPrefab(r.Item)).Where(i => i != null).DistinctBy(i => i.Token).OrderBy(i => i.Category).ThenBy(i => i.Name).ToList();
-        var pieces = GameDb.D.Pieces.DistinctBy(x => x.Token).ToList();
+        var pieces = GameDb.D.Pieces.Where(x => x.Category != AnyCategory).DistinctBy(x => x.Token).ToList();
         var trophies = Actions.Trophies.ToList();
 
         int rk = recipeItems.Count(i => known.Contains(i.Token)), pk = pieces.Count(x => known.Contains(x.Token));
-        root.Children.Add(Widgets.Grid(190,
-            Widgets.StatTile("@trophy", Loc.T("Trophäen", "Trophies"), $"{p.Trophies.Count(t => trophies.Any(x => x.Prefab == t))} / {trophies.Count}", Ui.GoldC),
-            Widgets.StatTile("@scroll", Loc.T("Rezepte", "Recipes"), $"{rk} / {recipeItems.Count}", Ui.AccentC),
-            Widgets.StatTile("@hammer", Loc.T("Bauteile", "Build pieces"), $"{pk} / {pieces.Count}", Ui.LeafC),
-            Widgets.StatTile("@ore", Loc.T("Entdeckte Gegenstände", "Items discovered"), $"{p.KnownMaterials.Count}", Ui.InfoC),
-            Widgets.StatTile("@mountain", Loc.T("Biome", "Biomes"), $"{p.KnownBiomes.Count}", Ui.PurpleC)));
-
-        var tabs = Ui.Segmented(new[] { (0, Loc.T("Trophäen", "Trophies")), (1, Loc.T("Rezepte", "Recipes")), (2, Loc.T("Bauteile", "Build pieces")), (3, Loc.T("Stationen & Biome", "Stations & biomes")) }, _tab,
-            v => { _tab = v; s.Refresh(); });
-        root.Children.Add(tabs.M(0, 22, 0, 4));
+        UIElement Tab(int i, string glyph, string label, string value, Color c) => Widgets.TabTile(glyph, label, value, c, _tab == i, () => { _tab = i; s.Refresh(); });
+        root.Children.Add(Widgets.Grid(172,
+            Tab(0, "@trophy", Loc.T("Trophäen", "Trophies"), $"{p.Trophies.Count(t => trophies.Any(x => x.Prefab == t))} / {trophies.Count}", Ui.GoldC),
+            Tab(1, "@scroll", Loc.T("Rezepte", "Recipes"), $"{rk} / {recipeItems.Count}", Ui.AccentC),
+            Tab(2, "@hammer", Loc.T("Bauteile", "Build pieces"), $"{pk} / {pieces.Count}", Ui.LeafC),
+            Tab(3, "@ore", Loc.T("Gegenstände", "Items"), Loc.N(p.KnownMaterials.Count), Ui.InfoC),
+            Tab(4, "@wrench", Loc.T("Stationen", "Stations"), $"{GameDb.D.Stations.Count(x => p.KnownStations.Any(k => k.Key == x.Token && k.Value > 0))} / {GameDb.D.Stations.Count}", Ui.NeonC),
+            Tab(5, "@mountain", Loc.T("Biome", "Biomes"), $"{p.KnownBiomes.Count}", Ui.PurpleC)));
 
         switch (_tab)
         {
             case 0: Trophies(s, p, root, trophies); break;
             case 1: Recipes(s, p, root, recipeItems); break;
             case 2: Pieces(s, p, root, pieces); break;
-            default: Stations(s, p, root); break;
+            case 3: Items(s, p, root); break;
+            case 4: Stations(s, p, root); break;
+            default: Biomes(s, p, root); break;
         }
         return root;
     }
@@ -99,10 +100,14 @@ public sealed class ProgressPage : PageBase
             "_HammerPieceTable" => Loc.T("Hammer", "Hammer"), "_HoePieceTable" => Loc.T("Hacke", "Hoe"),
             "_CultivatorPieceTable" => Loc.T("Kultivator", "Cultivator"), "_FeasterPieceTable" => Loc.T("Festtisch & Kochstelle", "Feasts & cooking"), _ => t.Trim('_'),
         };
-        string CatName(int c) => c switch
+        // The feast table uses the numbers one lower than the hammer, so the names depend on the tool.
+        string CatName(string tool, int c) => tool == "_FeasterPieceTable" ? c switch
+        {
+            5 => Loc.T("Festmahle", "Feasts"), 6 => Loc.T("Essen", "Food"), 7 => Loc.T("Met", "Meads"), _ => Loc.T("Sonstiges", "Misc"),
+        } : c switch
         {
             0 => Loc.T("Sonstiges", "Misc"), 1 => Loc.T("Handwerk", "Crafting"), 2 => Loc.T("Bauen (Werkbank)", "Building (workbench)"), 3 => Loc.T("Bauen (Steinmetz)", "Building (stonecutter)"),
-            4 => Loc.T("Möbel", "Furniture"), 5 => Loc.T("Tiefer Norden", "Deep North"), 6 => Loc.T("Festmahle", "Feasts"), 7 => Loc.T("Essen", "Food"), 8 => Loc.T("Met", "Meads"), _ => "#" + c,
+            4 => Loc.T("Möbel", "Furniture"), 5 => Loc.T("Tiefer Norden", "Deep North"), _ => Loc.T("Sonstiges", "Misc"),
         };
         foreach (var tool in pieces.GroupBy(x => x.Tool).OrderByDescending(g => g.Count()))
         {
@@ -117,7 +122,7 @@ public sealed class ProgressPage : PageBase
                         if (on) p.KnownRecipes.Add(pc.Token);
                         s.Changed();
                     }, 50, Ui.LeafC));
-                root.Children.Add(Ui.Card(Ui.Stack(Ui.Row(Ui.Text(CatName(cat.Key), 13.5, null, FontWeights.SemiBold), Ui.Mute($"  ·  {cat.Count()}", 12)), wrap.M(0, 8, 0, 0)), new Thickness(14)).M(0, 0, 0, 10));
+                root.Children.Add(Ui.Card(Ui.Stack(Ui.Row(Ui.Text(CatName(tool.Key, cat.Key), 13.5, null, FontWeights.SemiBold), Ui.Mute($"  ·  {cat.Count()}", 12)), wrap.M(0, 8, 0, 0)), new Thickness(14)).M(0, 0, 0, 10));
             }
         }
     }
@@ -142,11 +147,30 @@ public sealed class ProgressPage : PageBase
         }
         root.Children.Add(Widgets.Grid(280, cards.ToArray()));
 
+    }
+
+    private static void Items(Session s, PlayerData p, StackPanel root)
+    {
         root.Children.Add(Ui.Section(Loc.T("Entdeckte Gegenstände", "Discovered items"), Loc.T("Einmal aufgehobene Gegenstände schalten passende Rezepte frei.", "Items you picked up once unlock matching recipes."),
             Ui.Row(Ui.Accent(Loc.T("Alle entdecken", "Discover all"), () => { var n = Actions.DiscoverMaterials(p); s.Changed(); s.Toast("+" + n); s.Refresh(); }, "@eye").M(0, 0, 8, 0),
                    Ui.Btn(Loc.T("Alle vergessen", "Forget all"), () => { p.KnownMaterials.Clear(); s.Changed(); s.Refresh(); }, "@eyeoff"))));
-        root.Children.Add(Ui.Card(Ui.Row(Ui.Display(p.KnownMaterials.Count.ToString(), 26, Ui.B(Ui.InfoC)).M(0, 0, 12, 0), Ui.Dim(Loc.T("von ", "of ") + GameDb.Items.Count + Loc.T(" Gegenständen bekannt", " items known"), 13))));
+        var known = new HashSet<string>(p.KnownMaterials);
+        foreach (var grp in GameDb.Items.Where(i => i.Token.StartsWith('$')).DistinctBy(i => i.Token).OrderBy(i => i.Category).ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).GroupBy(i => i.Category))
+        {
+            var wrap = new WrapPanel();
+            foreach (var gi in grp)
+                wrap.Children.Add(Widgets.ToggleTile(Widgets.ItemIcon(gi, 44), known.Contains(gi.Token), gi.Name, on =>
+                {
+                    p.KnownMaterials.Remove(gi.Token);
+                    if (on) p.KnownMaterials.Add(gi.Token);
+                    s.Changed();
+                }, 50, Ui.InfoC));
+            root.Children.Add(Ui.Card(Ui.Stack(Ui.Row(Ui.Icon(GameDb.CategoryGlyph(grp.Key), 14, Ui.R("Neon")).M(0, 0, 8, 0), Ui.Text(GameDb.CategoryName(grp.Key), 13.5, null, FontWeights.SemiBold), Ui.Mute($"  ·  {grp.Count(i => known.Contains(i.Token))} / {grp.Count()}", 12)), wrap.M(0, 8, 0, 0)), new Thickness(14)).M(0, 0, 0, 10));
+        }
+    }
 
+    private static void Biomes(Session s, PlayerData p, StackPanel root)
+    {
         root.Children.Add(Ui.Section(Loc.T("Entdeckte Biome", "Discovered biomes"), Loc.T("Vom Spiel gespeicherte Namen – ein Klick auf × entfernt einen Eintrag.", "Names as stored by the game – click × to remove an entry.")));
         var wrap = new WrapPanel();
         foreach (var b in p.KnownBiomes.ToList())

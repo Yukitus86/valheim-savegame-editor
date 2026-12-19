@@ -83,7 +83,7 @@ public sealed class InventoryPage : PageBase
         }), "@stack").M(0, 0, 8, 8));
         tools.Children.Add(Ui.Btn(Loc.T("Max. Qualität", "Max quality"), () => Bulk(Loc.T("Alles auf höchster Stufe", "Everything at max level"), () =>
         {
-            foreach (var it in p.Inventory) if (it.Info is { MaxQuality: > 1 } gi) { it.Quality = gi.MaxQuality; if (gi.UseDurability == 1) it.Durability = gi.DurabilityAt(it.Quality); }
+            foreach (var it in p.Inventory) if (it.Info is { MaxQuality: > 1 } gi) { it.Quality = Math.Max(it.Quality, gi.MaxQuality); if (gi.UseDurability == 1) it.Durability = gi.DurabilityAt(it.Quality); }
         }), "@star").M(0, 0, 8, 8));
         tools.Children.Add(Ui.Btn(Loc.T("Sortieren", "Sort"), () => Bulk(Loc.T("Sortiert", "Sorted"), () =>
         {
@@ -167,13 +167,8 @@ public sealed class InventoryPage : PageBase
         if ((gi?.MaxStack ?? 1) > 1 || it.Stack > 1)
             fields.Children.Add(Ui.SettingRow(Loc.T("Anzahl", "Stack"), Ui.Row(Ui.Num(it.Stack, v => { it.Stack = (int)v; Ch(); }, 1, Math.Max(gi?.MaxStack ?? 1, it.Stack), 0, 110).M(0, 0, 8, 0),
                 gi == null ? null : Ui.Btn(Loc.T("Max", "Max"), () => { it.Stack = gi.MaxStack; Ch(); })), gi == null ? null : Loc.T("Maximal ", "Maximum ") + gi.MaxStack, "@stack"));
-        if ((gi?.MaxQuality ?? 1) > 1)
-            fields.Children.Add(Ui.SettingRow(Loc.T("Qualitätsstufe", "Quality level"), Ui.Pips(it.Quality, gi.MaxQuality, Widgets.QualityColor(it.Quality), v =>
-            {
-                it.Quality = Math.Max(1, v);
-                if (gi.UseDurability == 1) it.Durability = Math.Min(it.Durability, gi.DurabilityAt(it.Quality));
-                Ch();
-            }), Loc.T("Wie oft an der Werkbank aufgewertet", "How often it was upgraded at a station"), "@star"));
+        if ((gi?.MaxQuality ?? 1) > 1 || it.Quality > 1)
+            fields.Children.Add(Ui.SettingRow(Loc.T("Qualitätsstufe", "Quality level"), Widgets.LevelEditor(it, Ch), gi == null ? null : Loc.F("Normal bis {0}, mit der {1} auch höher", "Normally up to {0}, higher with the {1}", gi.MaxQuality, GameDb.Text("$piece_upgradestation")), "@star"));
         if (gi?.UseDurability == 1)
         {
             float max = gi.DurabilityAt(it.Quality);

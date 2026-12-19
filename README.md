@@ -4,7 +4,7 @@
 
 # ⚔️ Valheim – Savegame Editor
 
-**Release 1.5 · Windows & Linux / Steam Deck · English · Deutsch · Русский · for Valheim 1.0.x**
+**Release 1.6 · Windows & Linux / Steam Deck · English · Deutsch · Русский · for Valheim 1.0.x**
 
 [![release](https://img.shields.io/github/v/release/Yukitus86/valheim-savegame-editor?label=release&color=0078D6)](https://github.com/Yukitus86/valheim-savegame-editor/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/Yukitus86/valheim-savegame-editor/total?label=downloads&color=4c1)](https://github.com/Yukitus86/valheim-savegame-editor/releases)
@@ -47,13 +47,13 @@ in a dark futuristic HUD design.
 | | |
 |---|---|
 | 🧔 **Character** | Name, body type, beard & hair, skin and hair colour, health / stamina / eitr, active meals with remaining time, guardian power & cooldown, inventory rows (up to 9). |
-| 🎒 **Inventory** | 8 × N grid with the game's icons, drag & drop (stacks merge), stack / quality / durability / style / equipped / world level / crafter, searchable item browser with all 994 items, repair · fill · max quality · sort, save & load loadouts. |
+| 🎒 **Inventory** | 8 × N grid with the game's icons, drag & drop (stacks merge), stack / level (also beyond the normal maximum) / durability / style / equipped / world level / crafter, searchable item browser with all 994 items, repair · fill · max quality · sort, save & load loadouts. |
 | ⭐ **Skills** | All 24 skills with icons, sliders and presets (all 100 / 50 / +10 / 0). |
 | 📜 **Discoveries** | Trophy wall, known recipes, build pieces per tool, crafting-station levels, discovered items and biomes – click to toggle. |
 | 🗺️ **Real world map** | Rendered from the game's own minimap data: fog-of-war brush, pins, portals with their **connections**, beds, graves, tamed animals, ships (also from mods), bosses, traders, **dungeons** and **ore** – every kind can be switched on and off, with **search**. **Teleport** (set your logout point) and set **home** by clicking. Merge the map of another character. |
-| 📊 **Statistics** | All 205 player statistics by topic plus kills per creature. |
+| 📊 **Statistics** | All 205 player statistics by topic plus kills per creature, with charts for powers used, causes of death and slain creatures. |
 | 🌍 **World** | Day & time of day, defeated bosses (incl. Deep North), milestones, active raid, **world modifiers** (presets, combat, death penalty, resources, raids, portals, toggles, fine tuning, world level), raw keys. |
-| 📦 **World objects** | Contents of every chest, barrel, treasure chest and ship cargo – search an item across all containers, take everything into your inventory. Rename / pair portals, name and level tamed animals, recover or remove tombstones, edit signs, see who owns which bed, clean up dropped items. |
+| 📦 **World objects** | Contents of every chest, barrel, treasure chest and ship cargo – search an item across all containers, take everything into your inventory. Rename / pair portals, name and level tamed animals, recover or remove tombstones, edit signs, see who owns which bed, clean up dropped items. Show any of them on the map or **set a pin** there. |
 | 💾 **Safe** | Unchanged data is written back **byte-identical**, automatic backup before every save, one-click restore. Character files are written with the game's own SHA-512 checksum. |
 | ☁️ **Local & Steam Cloud** | Finds characters and worlds in `LocalLow\IronGate\Valheim` and in every Steam Cloud folder. |
 | 🌐 **Languages** | English (default), German and Russian – pick one from the language menu at the top right at any time. Item, skill and world names come from the game's own translations. |
@@ -70,8 +70,8 @@ Go to **[Releases](https://github.com/Yukitus86/valheim-savegame-editor/releases
 
 | System | File | Size |
 |---|---|---|
-| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.5-Windows.zip` (contains one `.exe`) | ~54 MB |
-| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.5-Linux-x64.tar.gz` | ~41 MB |
+| **Windows 10 / 11 (x64)** | `ValheimSaveEditor-v1.6-Windows.zip` (contains one `.exe`) | ~54 MB |
+| **Linux / Steam Deck (x64)** | `ValheimSaveEditor-v1.6-Linux-x64.tar.gz` | ~41 MB |
 
 Nothing else needs to be installed – .NET is included in the single file.
 
@@ -96,9 +96,9 @@ as a **tool** on the Vortex dashboard to start it with one click and let Vortex 
 > report whether it works.
 
 1. Steam Deck: switch to **Desktop Mode** (Power button → *Switch to Desktop*).
-2. Download `ValheimSaveEditor-v1.5-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
+2. Download `ValheimSaveEditor-v1.6-Linux-x64.tar.gz` and extract it (right-click → *Extract here*), or in a terminal:
    ```bash
-   tar -xzf ValheimSaveEditor-v1.5-Linux-x64.tar.gz
+   tar -xzf ValheimSaveEditor-v1.6-Linux-x64.tar.gz
    ./ValheimSaveEditor
    ```
 3. If it doesn't start by double-click: right-click the file → *Properties → Permissions →* tick *Is executable*
@@ -149,6 +149,7 @@ Base64 (also gzip / zlib packed) – switch to *Raw value* to edit, *Copy* to gr
 
 - **Drag** items to move or merge stacks, **click** a slot to edit stack, quality, durability, style, equipped, world level and crafter.
 - The browser on the right lists all items with search and categories – **click** adds one, **Shift+click** a full stack.
+- **Level:** pills plus a number field. The *Forge of Potential* raises items beyond their normal maximum – such levels are shown, editable and never lowered by *Max quality*.
 - **Repair all, Fill stacks, Max quality, Sort, Clear**, and **Save / Load loadout** (JSON) to move a whole set to another character.
 - **Mod items (1.3):** the save only stores a hash of an item's name, so items added by mods used to show up as *Unknown item*.
   The editor now searches your installed mods – the BepInEx plugin folder of the game (also used by Vortex) and the
@@ -162,7 +163,7 @@ Base64 (also gzip / zlib packed) – switch to *Raw value* to edit, *Copy* to gr
 ### Discoveries
 ![Discoveries](docs/screenshots/discoveries.jpg)
 
-Tabs for **trophies**, **recipes**, **build pieces** (hammer, hoe, cultivator, feast table) and **stations & biomes**.
+The tiles at the top switch between **trophies**, **recipes**, **build pieces** (hammer, hoe, cultivator, feast table), **items**, **stations** and **biomes**.
 Owned items glow, missing ones are dimmed – one click toggles. *Collect all / Learn all / Unlock all* per tab.
 
 ### Map
@@ -187,6 +188,9 @@ Owned items glow, missing ones are dimmed – one click toggles. *Collect all / 
 ### Statistics
 ![Statistics](docs/screenshots/statistics.jpg)
 
+Charts show which **guardian powers** you use, what you **died** of and which creatures you slay most. Valheim stores only the kind of death,
+not the creature that killed you.
+
 ### World
 ![World](docs/screenshots/world.jpg)
 
@@ -202,6 +206,8 @@ Everything that is stored in the world's chunk files:
 **containers** (edit contents, search an item in all chests, take all into inventory), **portals** (rename, green = linked pair),
 **creatures** (tamed: name, stars, tame/untame – or tame all wild ones), **tombstones** (edit, recover into inventory, remove),
 **beds**, **signs** and **stats & clean-up** (most-built pieces, remove dropped items).
+
+Next to the coordinates are two small buttons: **show on the map** and **add a pin**. After a search (e.g. *amber*) the pin gets the name of the item found.
 
 ---
 
@@ -275,11 +281,11 @@ Load the world once in the game – pins, positions and the fog brush work witho
 Requires the .NET 10 SDK.
 
 ```powershell
-.\publish.ps1 -Version 1.5                  # both editions
-.\publish.ps1 -Version 1.5 -Edition Linux   # only one
+.\publish.ps1 -Version 1.6                  # both editions
+.\publish.ps1 -Version 1.6 -Edition Linux   # only one
 ```
 
-Creates `release\v1.5\Windows\` (WPF single-file `.exe` + zip) and `release\v1.5\Linux\` (Avalonia single-file binary + `.tar.gz` + `.zip`).
+Creates `release\v1.6\Windows\` (WPF single-file `.exe` + zip) and `release\v1.6\Linux\` (Avalonia single-file binary + `.tar.gz` + `.zip`).
 `src/ValheimSaveEditor.Linux` shares the save code, game data and all pages with the Windows project.
 The embedded game database (item names in English/German, stacks, recipes, pieces, stations, world-modifier presets…) is generated from an
 installed Valheim with `tools\gen_gamedata.py`, `gen_extra.py`, `gen_custom.py`, `gen_zdo.py` (Python + UnityPy) and packed with `tools\pack.ps1`.
@@ -289,6 +295,19 @@ Russian game names come from the game's localisation via `tools\gen_ru.py` (→ 
 ---
 
 ## Changelog
+
+**1.6**
+- **Fix: item levels above the normal maximum** (*Forge of Potential*) are shown completely and can be edited with pills or a number.
+  Before, only 4 pills were shown, and a click on them or *Max quality* lowered such an item to level 4.
+- **Fix:** the feast table's groups in *Discoveries → Build pieces* had the wrong names (feasts, food, meads); *Repair* and *Remove* are no longer listed as pieces.
+- **Fix:** creatures without a picture in *Kills per creature* (troll, drake, cultist, growth, vile, stone golem, greyling, oozer, dvergr mage …) have one now.
+- **Map uses the whole window:** title and help moved into the toolbar, no empty band above and below – good for wide screens.
+- **World objects → map:** show a chest, portal, animal, tombstone, bed or sign on the map, or set a pin there with one click. All containers can be listed (*Show more*).
+- **Charts** in *Statistics*: powers used, causes of death, creatures slain.
+- **Discoveries:** the tiles at the top are the tabs now; new page with all discovered items.
+- Skills: the colour changes smoothly with the level instead of jumping at 50.
+- Guardian powers are listed in the order of the bosses.
+- Reported and suggested by megapatato on Nexus Mods – thanks!
 
 **1.5**
 - **Map stays smooth with hundreds of pins:** about 13 ms instead of 155–180 ms per picture while panning (test world with 422 pins, 2560 px wide window).
@@ -386,7 +405,7 @@ Russian game names come from the game's localisation via `tools\gen_ru.py` (→ 
 
 <div align="center">
 
-**Release 1.5** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
+**Release 1.6** · Fan-made tool, not affiliated with Iron Gate or Coffee Stain.
 No game files are included – icons are read from your own installation at runtime.
 
 </div>

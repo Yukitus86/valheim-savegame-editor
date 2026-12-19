@@ -12,7 +12,7 @@ public sealed class ObjectsPage : PageBase
     public override string Subtitle => Loc.T("Kisten-Inhalte, Portale, gezähmte Tiere, Grabsteine, Schilder und Aufräumen – direkt in der Welt.", "Chest contents, portals, tamed creatures, tombstones, signs and clean-up – right inside the world.");
     public override int Needs => 1;
 
-    private static int _tab, _chestFilter;
+    private static int _tab, _chestFilter, _chestRows = 120;
     private static string _search = "";
     private static readonly HashSet<Zdo> Open = new();
 
@@ -35,6 +35,32 @@ public sealed class ObjectsPage : PageBase
     public static bool IsSign(Zdo z) => z.Strings.Any(x => x.Key == ZKeys.Text) && !IsTombstone(z);
     public static bool IsBuilt(Zdo z) => z.Longs.Any(l => l.Key == ZKeys.Creator && l.Value != 0);
     public static string Where(Zdo z) => $"X {z.X:0}  ·  Z {z.Z:0}";
+
+    /// <summary>Coordinates with buttons: show this place on the map, set a pin there.</summary>
+    private static FrameworkElement Place(Session s, Zdo z, string name, string before = "")
+    {
+        var row = Ui.Row(Ui.Mute(before + Where(z), 11));
+        var map = s.Char?.WorldByUid(s.World.Uid)?.Map;
+        if (map == null) return row; // no character, or it has never been to this world
+        name = name.ReplaceLineEndings(" ").Trim();
+        if (name.Length > 40) name = name[..40];
+        row.Children.Add(Widgets.MiniBtn("@map", Loc.T("Auf der Karte zeigen", "Show on the map"), () => MapPage.Show(s, z.Pos, name)).M(9, 0, 0, 0));
+        var pin = new ContentControl();
+        void Paint()
+        {
+            bool has = map.Pins.Any(p => Math.Abs(p.Pos.X - z.X) < 2 && Math.Abs(p.Pos.Z - z.Z) < 2);
+            pin.Content = has
+                ? new Border { Child = Ui.Icon("@pin", 12, Ui.R("Accent")), Padding = new Thickness(6, 5, 6, 5), Background = Brushes.Transparent, Margin = new Thickness(5, 0, 0, 0) }.Tip(Loc.T("Markierung ist auf der Karte", "There is a pin on the map"))
+                : Widgets.MiniBtn("@pin", Loc.T("Markierung auf der Karte setzen", "Add a pin to the map"), () =>
+                {
+                    map.Pins.Add(new Pin { Name = name, Pos = z.Pos, Type = 3, OwnerId = 0 });
+                    s.Changed(); s.Toast(Loc.F("Markierung „{0}“ gesetzt", "Pin “{0}” added", name)); Paint();
+                });
+        }
+        Paint();
+        row.Children.Add(pin);
+        return row;
+    }
 
     public override UIElement Build(Session s)
     {
@@ -73,11 +99,11 @@ public sealed class ObjectsPage : PageBase
     // ------------------------------------------------------------ containers
     private static void Containers(Session s, StackPanel root, List<Zdo> list)
     {
-        var search = Ui.TextField(_search, v => { _search = v.Trim(); s.Refresh(); }, 260);
+        var search = Ui.TextField(_search, v => { _search = v.Trim(); _chestRows = 120; s.Refresh(); }, 260);
         search.Tip(Loc.T("Enter drücken", "Press Enter"));
         root.Children.Add(Ui.Section(Loc.T("Behälter", "Containers"), Loc.T("Truhen, Fässer, Schatzkisten und Laderaum von Schiffen. „Bearbeiten“ öffnet den Inhalt.", "Chests, barrels, treasure chests and ship cargo. “Edit” opens the contents."),
             Ui.Row(Ui.Mute(Loc.T("Gegenstand suchen  ", "Find item  "), 11.5), search)));
-        root.Children.Add(Ui.Segmented(new[] { (0, Loc.T("Alle", "All")), (1, Loc.T("Selbst gebaut", "Built by players")), (2, Loc.T("Schätze & Beute", "Treasure & loot")), (3, Loc.T("Nicht leer", "Not empty")) }, _chestFilter, v => { _chestFilter = v; s.Refresh(); }).M(0, 0, 0, 12));
+        root.Children.Add(Ui.Segmented(new[] { (0, Loc.T("Alle", "All")), (1, Loc.T("Selbst gebaut", "Built by players")), (2, Loc.T("Schätze & Beute", "Treasure & loot")), (3, Loc.T("Nicht leer", "Not empty")) }, _chestFilter, v => { _chestFilter = v; _chestRows = 120; s.Refresh(); }).M(0, 0, 0, 12));
 
         var items = list.Select(z => (z, inv: InventoryCodec.Read(z.GetBytes(ZKeys.Items)))).ToList();
         IEnumerable<(Zdo z, List<Item> inv)> q = items;
@@ -89,7 +115,7 @@ public sealed class ObjectsPage : PageBase
         if (shown.Count == 0) { root.Children.Add(Ui.Card(Ui.Dim(Loc.T("Keine passenden Behälter.", "No matching containers."), 12.5))); return; }
 
         var cards = new List<UIElement>();
-        foreach (var (z, inv) in shown.Take(120))
+        foreach (var (z, inv) in shown.Take(_chestRows))
         {
             var size = GameDb.ContainerSize(z.PrefabName) ?? (8, Math.Max(1, inv.Count == 0 ? 1 : inv.Max(i => i.Y) + 1));
             var piece = GameDb.D.Pieces.FirstOrDefault(p => p.Prefab == z.PrefabName);
@@ -98,9 +124,12 @@ public sealed class ObjectsPage : PageBase
             foreach (var it in inv.Take(10)) { var t = Widgets.ItemIcon(it.Info, 30); t.Tip(it.DisplayName + " ×" + it.Stack); thumbs.Children.Add(new Border { Child = t, Margin = new Thickness(0, 0, 3, 3) }); }
             if (inv.Count > 10) thumbs.Children.Add(Ui.Mute($"+{inv.Count - 10}", 11).M(4, 6, 0, 0));
             var zz = z; var invv = inv;
+            string chest = piece?.Name ?? z.Info?.Name ?? z.PrefabName;
+            // after a search the pin gets the name of the item that was found
+            string pinName = _search.Length == 0 ? chest : inv.FirstOrDefault(i => i.DisplayName.Contains(_search, StringComparison.CurrentCultureIgnoreCase))?.DisplayName ?? chest;
             var body = new StackPanel();
-            var head = Ui.Split(Ui.Row(icon.M(0, 0, 12, 0), Ui.Stack(Ui.Text(piece?.Name ?? zz.Info?.Name ?? zz.PrefabName, 14, null, FontWeights.SemiBold, true),
-                    Ui.Mute($"{inv.Count} / {size.Item1 * size.Item2} " + Loc.T("Plätze", "slots") + "  ·  " + Where(zz) + (IsBuilt(zz) ? "  ·  " + zz.GetString(ZKeys.CreatorName) : ""), 11))),
+            var head = Ui.Split(Ui.Row(icon.M(0, 0, 12, 0), Ui.Stack(Ui.Text(chest, 14, null, FontWeights.SemiBold, true),
+                    Ui.Mute($"{inv.Count} / {size.Item1 * size.Item2} " + Loc.T("Plätze", "slots") + (IsBuilt(zz) ? "  ·  " + zz.GetString(ZKeys.CreatorName) : ""), 11), Place(s, zz, pinName))),
                 Ui.Btn(Open.Contains(zz) ? Loc.T("Schließen", "Close") : Loc.T("Bearbeiten", "Edit"), () => { if (!Open.Remove(zz)) Open.Add(zz); s.Refresh(); }, "@backpack"));
             body.Children.Add(head);
             if (Open.Contains(zz))
@@ -122,7 +151,7 @@ public sealed class ObjectsPage : PageBase
             cards.Add(Ui.Card(body, new Thickness(16, 14, 16, 12), Open.Contains(zz) ? Ui.AccentC : null));
         }
         root.Children.Add(Widgets.Grid(Open.Count > 0 ? 520 : 380, cards.ToArray()));
-        if (shown.Count > 120) root.Children.Add(Ui.Mute(Loc.F("{0} weitere – Suche oder Filter verwenden.", "{0} more – use search or filters.", shown.Count - 120), 11.5).M(2, 8, 0, 0));
+        if (shown.Count > _chestRows) root.Children.Add(Ui.Btn(Loc.F("Weitere anzeigen ({0})", "Show more ({0})", shown.Count - _chestRows), () => { _chestRows += 120; s.Refresh(); }).M(0, 10, 0, 0).HA(HorizontalAlignment.Left));
     }
 
     /// <summary>Moves items into free slots of the character's inventory. Returns how many were moved.</summary>
@@ -156,7 +185,7 @@ public sealed class ObjectsPage : PageBase
             var piece = GameDb.D.Pieces.FirstOrDefault(x => x.Prefab == p.PrefabName);
             cards.Add(Ui.Card(Ui.Split(Ui.Row(Widgets.SpriteIcon(piece?.Icon, 40, "@teleport", Ui.B(col)).M(0, 0, 12, 0),
                     Ui.Stack(Ui.Row(Ui.Text(piece?.Name ?? p.PrefabName, 13.5, null, FontWeights.SemiBold), Ui.Chip(n == 2 ? Loc.T("verbunden", "linked") : n == 1 ? Loc.T("allein", "alone") : n + "×", col).M(8, 0, 0, 0)),
-                             Ui.Mute(Where(p), 11))), tf), new Thickness(14, 12, 14, 12)));
+                             Place(s, p, tag.Length > 0 ? tag : piece?.Name ?? p.PrefabName))), tf), new Thickness(14, 12, 14, 12)));
         }
         root.Children.Add(Widgets.Grid(440, cards.ToArray()));
     }
@@ -176,7 +205,7 @@ public sealed class ObjectsPage : PageBase
             var zz = z;
             int level = Math.Max(1, z.GetInt(ZKeys.Level, 1));
             cards.Add(Ui.Card(Ui.Stack(
-                Ui.Split(Ui.Row(Ui.IconTile("@horse", Ui.LeafC, 40, 16).M(0, 0, 12, 0), Ui.Stack(Ui.Text(z.Info?.Name ?? z.PrefabName, 14, null, FontWeights.SemiBold), Ui.Mute(Where(z), 11))),
+                Ui.Split(Ui.Row(Ui.IconTile("@horse", Ui.LeafC, 40, 16).M(0, 0, 12, 0), Ui.Stack(Ui.Text(z.Info?.Name ?? z.PrefabName, 14, null, FontWeights.SemiBold), Place(s, z, z.GetString(ZKeys.TamedName) is { Length: > 0 } pet ? pet : z.Info?.Name ?? z.PrefabName))),
                     Ui.Toggle(Loc.T("Zahm", "Tamed"), true, v => { zz.SetInt(ZKeys.Tamed, v ? 1 : 0); s.WorldChanged(); })),
                 Ui.SettingRow(Loc.T("Name", "Name"), Ui.TextField(z.GetString(ZKeys.TamedName), v => { zz.SetString(ZKeys.TamedName, v); s.WorldChanged(); }, 170), null, "@feather"),
                 Ui.SettingRow(Loc.T("Sterne", "Stars"), Ui.Pips(level - 1, 4, Ui.GoldC, v => { zz.SetInt(ZKeys.Level, v + 1); s.WorldChanged(); }), Loc.T("Mehr Sterne = stärker, mehr Beute", "More stars = stronger, more loot"), "@star")), new Thickness(16, 14, 16, 10)));
@@ -205,13 +234,13 @@ public sealed class ObjectsPage : PageBase
                 Ui.Btn(Loc.T("Grab entfernen", "Remove grave"), () => Ui.Confirm(Loc.T("Grab entfernen?", "Remove grave?"), Loc.T("Der Grabstein und alle Gegenstände darin werden gelöscht.", "The tombstone and every item in it are deleted."), Loc.T("Entfernen", "Remove"),
                     () => { s.Objects.Delete(tt); s.WorldChanged(); s.Refresh(); }), ""));
             root.Children.Add(Ui.Card(Ui.Stack(
-                Ui.Split(Ui.Row(Ui.IconTile("@skull", Ui.DangerC, 40, 16).M(0, 0, 12, 0), Ui.Stack(Ui.Text(t.GetString(ZKeys.OwnerName, "?"), 14, null, FontWeights.SemiBold), Ui.Mute(inv.Count + Loc.T(" Gegenstände  ·  ", " items  ·  ") + Where(t), 11))), tools),
+                Ui.Split(Ui.Row(Ui.IconTile("@skull", Ui.DangerC, 40, 16).M(0, 0, 12, 0), Ui.Stack(Ui.Text(t.GetString(ZKeys.OwnerName, "?"), 14, null, FontWeights.SemiBold), Place(s, t, Loc.T("Grabstein", "Tombstone"), inv.Count + Loc.T(" Gegenstände  ·  ", " items  ·  ")))), tools),
                 new ItemGrid(inv, 8, Math.Max(4, inv.Count == 0 ? 1 : inv.Max(i => i.Y) + 1), Commit, 46).M(0, 12, 0, 0)), new Thickness(16), Ui.DangerC).M(0, 0, 0, 12));
         }
 
         var beds = all.Where(IsBed).ToList();
         root.Children.Add(Ui.Section(Loc.T("Betten", "Beds"), Loc.T("Wem gehört welches Bett (Spawnpunkt).", "Who owns which bed (spawn point).")));
-        var bedCards = beds.Select(b => (UIElement)Ui.Card(Ui.Row(Ui.IconTile("@bed", Ui.LeafC, 36, 15).M(0, 0, 12, 0), Ui.Stack(Ui.Text(b.GetString(ZKeys.OwnerName, Loc.T("(frei)", "(unclaimed)")), 13.5, null, FontWeights.SemiBold), Ui.Mute(Where(b), 11))), new Thickness(14, 10, 14, 10))).ToArray();
+        var bedCards = beds.Select(b => (UIElement)Ui.Card(Ui.Row(Ui.IconTile("@bed", Ui.LeafC, 36, 15).M(0, 0, 12, 0), Ui.Stack(Ui.Text(b.GetString(ZKeys.OwnerName, Loc.T("(frei)", "(unclaimed)")), 13.5, null, FontWeights.SemiBold), Place(s, b, Loc.T("Bett", "Bed")))), new Thickness(14, 10, 14, 10))).ToArray();
         root.Children.Add(bedCards.Length > 0 ? Widgets.Grid(300, bedCards) : Ui.Card(Ui.Dim(Loc.T("Keine Betten.", "No beds."), 12.5)));
 
         var signs = all.Where(IsSign).ToList();
@@ -219,7 +248,7 @@ public sealed class ObjectsPage : PageBase
         var signCards = signs.Select(z =>
         {
             var zz = z;
-            return (UIElement)Ui.Card(Ui.Stack(Ui.Row(Ui.Icon("@scroll", 14, Ui.R("Accent")).M(0, 0, 8, 0), Ui.Mute(Where(z), 11)),
+            return (UIElement)Ui.Card(Ui.Stack(Ui.Row(Ui.Icon("@scroll", 14, Ui.R("Accent")).M(0, 0, 8, 0), Place(s, z, z.GetString(ZKeys.Text) is { Length: > 0 } txt ? txt : Loc.T("Schild", "Sign"))),
                 Ui.TextField(z.GetString(ZKeys.Text), v => { zz.SetString(ZKeys.Text, v); s.WorldChanged(); }, 300).M(0, 6, 0, 0)), new Thickness(14, 10, 14, 12));
         }).ToArray();
         root.Children.Add(signCards.Length > 0 ? Widgets.Grid(340, signCards) : Ui.Card(Ui.Dim(Loc.T("Keine beschrifteten Schilder.", "No signs with text."), 12.5)));

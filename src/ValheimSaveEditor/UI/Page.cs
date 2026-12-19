@@ -61,5 +61,7 @@ public abstract class PageBase
     public abstract string Subtitle { get; }
     /// <summary>0 = needs a character, 1 = needs a world, -1 = nothing.</summary>
     public virtual int Needs => 0;
+    /// <summary>The page shows its title itself and uses the whole window (set while it is built).</summary>
+    public bool OwnHeader { get; protected set; }
     public abstract UIElement Build(Session s);
 }

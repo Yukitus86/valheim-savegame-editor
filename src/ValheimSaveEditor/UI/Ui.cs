@@ -457,10 +457,10 @@ public static class Ui
     /// <summary>Clickable level pills: click a pill to set that level, click the first lit pill again to go to 0.</summary>
     public static FrameworkElement Pips(int level, int max, Color accent, Action<int> set)
     {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, Cursor = Cursors.Hand };
+        double w = max <= 1 ? 26 : max <= 5 ? 20 : max <= 8 ? 15 : 11;
+        var panel = new WrapPanel { MaxWidth = 10 * (w + 3) + 1, VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent, Cursor = Cursors.Hand }; // ten per row
         var pills = new List<Border>();
         int cur = level;
-        double w = max <= 1 ? 26 : max <= 5 ? 20 : max <= 8 ? 15 : 11;
         void Paint(int upto, bool hover)
         {
             for (int i = 0; i < pills.Count; i++)
@@ -550,7 +550,9 @@ public static class Ui
             if (sv == null || !e.IsLoaded) return;
             try
             {
-                double top = e.TransformToAncestor(sv).Transform(new Point(0, 0)).Y + sv.VerticalOffset;
+                // add up the layout positions: a transform would include the fade-in, which still holds the page a little lower
+                double top = sv.VerticalOffset;
+                for (DependencyObject d = e; d is Visual v && d != sv; d = VisualTreeHelper.GetParent(d)) top += VisualTreeHelper.GetOffset(v).Y;
                 double h = Math.Max(min, Math.Floor(sv.ViewportHeight - top - bottom));
                 if (Math.Abs(h - e.Height) > 1 || double.IsNaN(e.Height)) e.Height = h;
                 LastHeight[(bottom, min)] = h;
@@ -675,6 +677,27 @@ public static class Ui
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,
             });
+        if (center != null) g.Children.Add(center);
+        return g;
+    }
+
+    /// <summary>Donut chart: one arc per part, small gaps between them, the tip on hover.</summary>
+    public static FrameworkElement Donut(IReadOnlyList<(double Value, Color Color, string Tip)> parts, double size, double thick, UIElement center)
+    {
+        var g = new Grid { Width = size, Height = size };
+        double sum = parts.Sum(p => p.Value), r = (size - thick) / 2, c = size / 2, gap = parts.Count > 1 ? 2 / r : 0, at = 0;
+        Point On(double a) => new(c + r * Math.Sin(a), c - r * Math.Cos(a));
+        foreach (var (value, color, tip) in parts)
+        {
+            double sweep = value / sum * 2 * Math.PI, a = at + gap / 2, b = Math.Max(a + 0.01, at + sweep - gap / 2);
+            at += sweep;
+            b = Math.Min(b, a + 2 * Math.PI - 0.0005); // a full circle needs two different end points
+            var fig = new PathFigure { StartPoint = On(a), IsClosed = false, IsFilled = false };
+            fig.Segments.Add(new ArcSegment(On(b), new Size(r, r), 0, b - a > Math.PI, SweepDirection.Clockwise, true));
+            var arc = new System.Windows.Shapes.Path { Data = new PathGeometry(new[] { fig }), Stroke = B(color), StrokeThickness = thick };
+            OnHover(arc, () => arc.Opacity = 0.75, () => arc.Opacity = 1);
+            g.Children.Add(arc.Tip(tip));
+        }
         if (center != null) g.Children.Add(center);
         return g;
     }

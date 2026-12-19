@@ -217,6 +217,16 @@ public partial class MainWindow : Window, Ui.IHost
         var startLang = Loc.Current;
         if (DemoDir != null && _s.Char?.Player is { } demoP) { CustomDataView.AddDemoSamples(demoP.CustomData); await AddDemoModItems(demoP); }
         Toasts.Visibility = Visibility.Collapsed; // clean screenshots
+        void Snap(string file)
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap((int)(ActualWidth * dpi.DpiScaleX), (int)(ActualHeight * dpi.DpiScaleY), 96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY, PixelFormats.Pbgra32);
+            rtb.Render(this);
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+            using var fs = File.Create(Path.Combine(dir, file));
+            enc.Save(fs);
+        }
         foreach (var lang in new[] { Lang.En, Lang.De, Lang.Ru })
         {
             Loc.Set(lang);
@@ -235,15 +245,10 @@ public partial class MainWindow : Window, Ui.IHost
                     PageScroll.ScrollToVerticalOffset(PageScroll.ScrollableHeight * scroll);
                     await Task.Delay(300);
                     UpdateLayout();
-                    var dpi = VisualTreeHelper.GetDpi(this);
-                    var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap((int)(ActualWidth * dpi.DpiScaleX), (int)(ActualHeight * dpi.DpiScaleY), 96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY, PixelFormats.Pbgra32);
-                    rtb.Render(this);
-                    var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
-                    enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
-                    using (var fs = File.Create(Path.Combine(dir, $"{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png"))) enc.Save(fs);
+                    Snap($"{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_{(int)(scroll * 100)}.png");
                     if (PageScroll.ScrollableHeight < 10) break;
                 }
-                // the other tabs of this page: audit only
+                // the other tabs of this page
                 var tabField = _pages[i].GetType().GetField("_tab", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
                 if (want != null && tabField?.FieldType == typeof(int))
                 {
@@ -254,6 +259,7 @@ public partial class MainWindow : Window, Ui.IHost
                         try { ShowPage(_pages[i], false); } catch { break; }
                         await Task.Delay(500);
                         Audit(dir, $"{Loc.Code}_{_pages[i].GetType().Name}#{t}", this);
+                        Snap($"{Loc.Code}_{i:00}_{_pages[i].GetType().Name}_tab{t}.png");
                     }
                     tabField.SetValue(null, first);
                 }
@@ -420,13 +426,15 @@ public partial class MainWindow : Window, Ui.IHost
 
         UIElement body;
         bool missing = (p.Needs == 0 && _s.Char?.Player == null) || (p.Needs == 1 && _s.World == null);
+        bool own = false;
         if (missing) body = EmptyState(p.Needs == 1);
         else
         {
-            try { body = p.Build(_s); }
+            try { body = p.Build(_s); own = p.OwnHeader; }
             catch (Exception ex) { body = Ui.Card(Ui.Stack(Ui.Text(Loc.T("Diese Seite konnte nicht aufgebaut werden.", "This page could not be built."), 14, Ui.R("Danger")), Ui.Mute(ex.ToString(), 11, true))); }
         }
-        var root = Ui.Stack(header, body);
+        var root = Ui.Stack(own ? null : header, body);
+        PageHost.Margin = own ? new Thickness(16, 14, 16, 14) : new Thickness(32, 24, 32, 40);
         PageHost.Content = root;
         // Lay out and scroll before the next picture is drawn: otherwise the top of the page flashes up after every click.
         PageScroll.UpdateLayout();

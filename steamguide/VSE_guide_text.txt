@@ -1,5 +1,5 @@
 ############################################################################
-#  STEAM GUIDE – Valheim Save Editor 1.5 (English)
+#  STEAM GUIDE – Valheim Save Editor 1.6 (English)
 #  LIVE: https://steamcommunity.com/sharedfiles/filedetails/?id=3853690903  (posted 2026-12-10, public)
 #  To update: edit that guide – do not create a new one. Images there: previewid 49129837-49129847 = VSE_01-11.
 #  Lines starting with # are notes, do not copy them.
@@ -9,7 +9,7 @@
 ############################################################################
 
 # ===== TITLE =====
-Valheim Save Editor 1.5 – Character, Inventory, Skills, World Map, Bosses, Chests & Portals
+Valheim Save Editor 1.6 – Character, Inventory, Skills, World Map, Bosses, Chests & Portals
 
 # ===== DESCRIPTION =====
 Free save editor for Valheim 1.0 (Windows and Linux / Steam Deck). Edit your viking – inventory, skills, trophies, recipes, the real world map with teleport – and your world: bosses, world modifiers, chest contents, portals, tamed animals. Automatic backups, English, German and Russian.
@@ -134,7 +134,7 @@ Rings for health, stamina and eitr, deaths, kills, distance travelled, buildings
 [h1]Inventory[/h1]
 [list]
 [*][b]Drag[/b] items to move them – same items merge into one stack
-[*][b]Click[/b] a slot to edit stack, quality, durability, style, equipped, world level and crafter
+[*][b]Click[/b] a slot to edit stack, level (also above the normal maximum, as made by the Forge of Potential), durability, style, equipped, world level and crafter
 [*]The browser on the right has all [b]994 items[/b] with search and categories: [b]click[/b] adds one, [b]Shift+click[/b] a full stack
 [*][b]Repair all, Fill stacks, Max quality, Sort, Clear[/b]
 [*][b]Save loadout / Load loadout[/b] – move a whole set of gear to another character
@@ -156,12 +156,12 @@ All 24 skills with their icons and a slider each. Presets: [b]all 100[/b], [b]al
 [IMAGE: VSE_05_discoveries.png]
 
 [h1]Discoveries[/h1]
-Tabs for [b]trophies[/b], [b]recipes[/b], [b]build pieces[/b] (hammer, hoe, cultivator, feast table) and [b]stations & biomes[/b]. What you own glows, what is missing is dimmed – one click toggles it. Each tab has [i]Collect all / Learn all / Unlock all[/i].
+The tiles at the top switch between [b]trophies[/b], [b]recipes[/b], [b]build pieces[/b] (hammer, hoe, cultivator, feast table), [b]items[/b], [b]stations[/b] and [b]biomes[/b]. What you own glows, what is missing is dimmed – one click toggles it. Each tab has [i]Collect all / Learn all / Unlock all[/i].
 
 [IMAGE: VSE_07_statistics.png]
 
 [h1]Statistics[/h1]
-All 205 player statistics, grouped by topic, plus kills per creature – all editable.
+All 205 player statistics, grouped by topic, plus kills per creature – all editable. Charts show which guardian powers you use, what you died of and which creatures you slay most.
 
 
 ############################################################################
@@ -224,6 +224,7 @@ Everything stored in the world itself:
 [*][b]Creatures[/b] – name tamed animals, set their stars, tame or untame (or tame all wild ones)
 [*][b]Tombstones[/b] – edit, recover everything into your inventory, or remove
 [*][b]Beds & signs[/b] – who owns which bed, edit sign texts
+[*][b]Map buttons[/b] next to the coordinates – show the place on the map or set a pin there
 [*][b]Stats & clean-up[/b] – your most-built pieces, remove dropped items lying around
 [/list]
 Only the world files you changed are written back.
@@ -278,6 +279,17 @@ The editor only touches the character and world files you edit, makes a backup b
 # SECTION 10 – title:
 Changelog & link
 ############################################################################
+
+[h1]Version 1.6[/h1]
+[list]
+[*]Fix: item levels above the normal maximum (Forge of Potential) are shown completely and can be edited – before, a click on the level or "Max quality" lowered such an item to level 4
+[*]Fix: right group names for feasts, food and meads; pictures for troll, drake, cultist, stone golem and more in the kill list
+[*]The map uses the whole window
+[*]World objects: show a chest, portal, animal, tombstone, bed or sign on the map or set a pin there
+[*]Charts for powers used, causes of death and creatures slain
+[*]Discoveries: the tiles at the top are the tabs, new page with all discovered items
+[*]Smooth skill colours, guardian powers in the order of the bosses
+[/list]
 
 [h1]Version 1.5[/h1]
 [list]

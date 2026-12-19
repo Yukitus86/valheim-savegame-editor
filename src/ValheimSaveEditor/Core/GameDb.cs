@@ -254,12 +254,15 @@ public static class GameDb
     public static int DayLength => D.Consts != null && D.Consts.TryGetValue("dayLength", out var v) ? (int)v : 1800;
     public static float MapPixelSize => D.Consts != null && D.Consts.TryGetValue("pixelSize", out var v) ? (float)v : 12f;
 
+    /// <summary>Without the colour tags the game puts around some names.</summary>
+    private static string Plain(string s) => s.Contains('<') ? System.Text.RegularExpressions.Regex.Replace(s, "</?color[^>]*>", "").Trim() : s;
+
     /// <summary>Localised text for a $token from the embedded subset (biomes, enemies, modifiers…), falling back to items/pieces/stations.</summary>
     public static string Text(string token)
     {
         if (string.IsNullOrEmpty(token)) return token;
         var key = token.StartsWith('$') ? token[1..] : token;
-        if (D.LocTokens != null && D.LocTokens.TryGetValue(key, out var v) && v.Count >= 2 && !string.IsNullOrEmpty(v[0])) return Loc.G(v[0], v[1]);
+        if (D.LocTokens != null && D.LocTokens.TryGetValue(key, out var v) && v.Count >= 2 && !string.IsNullOrEmpty(v[0])) return Plain(Loc.G(v[0], v[1]));
         var it = ItemByToken(token); if (it != null) return it.Name;
         var pc = PieceByToken(token); if (pc != null) return pc.Name;
         var st = Station(token); if (st != null) return st.Name;

@@ -59,7 +59,8 @@ public sealed class SkillsPage : PageBase
         var sk = p.GetSkill(info.Id);
         double lvl = sk?.Level ?? 0;
         var (sprite, vec) = IconData.SkillIcon(info.Id);
-        Color col = lvl >= 100 ? Ui.GoldC : lvl >= 50 ? Ui.AccentC : Ui.InfoC;
+        Color col = Widgets.ScaleColor(lvl / 100);
+        static Brush BarBrush(Color c) => Ui.Grad(Color.FromArgb(255, (byte)Math.Min(255, c.R + 30), (byte)Math.Min(255, c.G + 30), (byte)Math.Min(255, c.B + 30)), c, 0);
         var icon = new Border
         {
             Width = 52, Height = 52, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 14, 0),
@@ -68,11 +69,14 @@ public sealed class SkillsPage : PageBase
             Child = Widgets.SpriteIcon(sprite, 46, vec, Ui.B(col)),
         };
         var big = Ui.Display(((int)lvl).ToString(), 30, Ui.B(col));
-        var bar = Ui.Bar(lvl, 100, Ui.Grad(Color.FromArgb(255, (byte)Math.Min(255, col.R + 30), (byte)Math.Min(255, col.G + 30), (byte)Math.Min(255, col.B + 30)), col, 0), 7);
+        var bar = Ui.Bar(lvl, 100, BarBrush(col), 7);
         var slider = Ui.SliderRow(lvl, 0, 100, v =>
         {
             var x = p.GetSkill(info.Id, true); x.Level = (float)v; x.Accumulator = 0;
             big.Text = ((int)v).ToString(); bar.Value = v;
+            var c = Widgets.ScaleColor(v / 100);
+            big.Foreground = Ui.B(c); bar.Foreground = BarBrush(c); icon.BorderBrush = Ui.B(c, 120);
+            icon.Background = Ui.Radial(Color.FromArgb(70, c.R, c.G, c.B), Color.FromArgb(10, c.R, c.G, c.B));
             s.Changed();
         }, 0, "", 1);
         var head = Ui.Split(Ui.Row(icon, Ui.Stack(Ui.Text(info.Name, 15, null, FontWeights.SemiBold), Ui.Mute(info.Desc ?? "", 11, true).M(0, 2, 0, 0))), big);

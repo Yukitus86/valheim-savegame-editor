@@ -77,8 +77,8 @@ public sealed class ItemGrid : StackPanel
         if ((info?.MaxStack ?? 1) > 1)
             row.Children.Add(Ui.Row(Ui.Mute(Loc.T("Anzahl ", "Stack "), 11.5), Ui.Num(it.Stack, v => { it.Stack = (int)v; Changed(); }, 1, Math.Max(info.MaxStack, it.Stack), 0, 90),
                 Ui.Btn("Max", () => { it.Stack = info.MaxStack; Changed(); }).M(4, 0, 0, 0)).M(0, 0, 16, 6));
-        if ((info?.MaxQuality ?? 1) > 1)
-            row.Children.Add(Ui.Row(Ui.Mute(Loc.T("Stufe ", "Level "), 11.5), Ui.Pips(it.Quality, info.MaxQuality, Widgets.QualityColor(it.Quality), v => { it.Quality = Math.Max(1, v); Changed(); })).M(0, 0, 16, 6));
+        if ((info?.MaxQuality ?? 1) > 1 || it.Quality > 1)
+            row.Children.Add(Ui.Row(Ui.Mute(Loc.T("Stufe ", "Level "), 11.5), Widgets.LevelEditor(it, Changed)).M(0, 0, 16, 6));
         if (info?.UseDurability == 1)
             row.Children.Add(Ui.Btn(Loc.T("Reparieren", "Repair"), () => { it.Durability = info.DurabilityAt(it.Quality); Changed(); }, "@wrench").M(0, 0, 8, 6));
         row.Children.Add(Ui.Btn(Loc.T("Entfernen", "Remove"), () => { _items.Remove(it); Changed(); }, "").M(0, 0, 8, 6));
